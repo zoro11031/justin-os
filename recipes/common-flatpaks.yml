@@ -53,3 +53,4 @@ modules:
         - io.github.dvlv.boxbuddyrs
         - it.mijorus.gearlever
         - org.gnome.Calculator
+        - org.gnome.Loupe

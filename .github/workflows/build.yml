@@ -37,7 +37,7 @@ jobs:
       - name: Build Custom Image (attempt 1)
         id: build_attempt_1
         continue-on-error: true
-        uses: blue-build/github-action@v1.11
+        uses: blue-build/github-action@v1.14
         with:
           recipe: ${{ matrix.recipe }}
           cosign_private_key: ${{ secrets.SIGNING_SECRET }}
@@ -51,7 +51,7 @@ jobs:
       - name: Build Custom Image (attempt 2)
         id: build_attempt_2
         if: steps.build_attempt_1.outcome == 'failure'
-        uses: blue-build/github-action@v1.11
+        uses: blue-build/github-action@v1.14
         with:
           recipe: ${{ matrix.recipe }}
           cosign_private_key: ${{ secrets.SIGNING_SECRET }}
