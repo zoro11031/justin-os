@@ -18,6 +18,8 @@ jobs:
   bluebuild:
     name: Build Custom Image
     runs-on: ubuntu-latest
+    env:
+      CANON_SUITE_DEPLOY_KEY: ${{ secrets.CANON_SUITE_DEPLOY_KEY }}
     permissions:
       contents: read
       packages: write
