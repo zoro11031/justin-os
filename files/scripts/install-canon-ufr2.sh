@@ -15,6 +15,7 @@ tar -xzf "${TEMP_DIR}/drv.tar.gz" -C "${TEMP_DIR}" "${RPM}"
 # The RPM's %post restarts CUPS through init scripts that do not exist in a
 # container build; ldconfig is the only part of it that matters here.
 dnf install -y --setopt=tsflags=noscripts "${TEMP_DIR}/${RPM}"
+dnf clean all
 ldconfig
 
 test -x /usr/lib/cups/filter/rastertoufr2
