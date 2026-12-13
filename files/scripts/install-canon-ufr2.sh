@@ -19,3 +19,7 @@ dnf clean all
 ldconfig
 
 test -x /usr/lib/cups/filter/rastertoufr2
+
+# Canon Control Center reads the US driver's PPD name; this package ships it as ZK.
+ln -sf CNRCUPSMF750C2ZK.ppd /usr/share/cups/model/CNRCUPSMF750C2ZS.ppd
+test -s /usr/share/cups/model/CNRCUPSMF750C2ZS.ppd

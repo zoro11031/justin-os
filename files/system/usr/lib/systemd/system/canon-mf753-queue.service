@@ -1,0 +1,12 @@
+[Unit]
+Description=Create the Canon MF753 print queue
+After=cups.service
+Wants=cups.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'lpstat -v MF753 >/dev/null 2>&1 || lpadmin -p MF753 -E -v socket://192.168.68.61:9100 -P /usr/share/cups/model/CNRCUPSMF750ZS_FULL.ppd'
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
