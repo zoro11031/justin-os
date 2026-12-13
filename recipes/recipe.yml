@@ -23,6 +23,12 @@ modules:
     install:
       packages:
         - micro
+        - python3-pyside6
+        - python3-numpy
+        - python3-requests
+        - net-snmp-utils
+        - ghostscript
+        - poppler-utils
     remove:
       packages:
         - firefox
@@ -46,6 +52,11 @@ modules:
   - type: script
     scripts:
       - ensure-capture-groups.sh
+
+  # Canon UFR II printer driver (MF753Cdw II)
+  - type: script
+    scripts:
+      - install-canon-ufr2.sh
 
   # Import consolidated modules
   - from-file: packages.yml
