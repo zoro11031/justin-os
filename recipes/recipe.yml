@@ -7,7 +7,7 @@ description: This is my personal OS image.
 
 # the base image to build on top of (FROM) and the version tag to use
 base-image: ghcr.io/ublue-os/kinoite-main
-image-version: 43 # latest is also supported if you want new updates ASAP
+image-version: latest # follows the newest Fedora release
 
 # module configuration, executed in order
 # you can include multiple instances of the same module
@@ -57,11 +57,6 @@ modules:
   - type: script
     scripts:
       - install-canon-ufr2.sh
-
-  # negativo17 has dropped Fedora 43; its repo 404s and rpm-ostree will not skip it
-  - type: script
-    snippets:
-      - sed -i 's/^enabled=1/enabled=0/' /etc/yum.repos.d/negativo17-fedora-multimedia.repo
 
   # Import consolidated modules
   - from-file: packages.yml
