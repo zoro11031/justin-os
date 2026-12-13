@@ -58,6 +58,11 @@ modules:
     scripts:
       - install-canon-ufr2.sh
 
+  # negativo17 has dropped Fedora 43; its repo 404s and rpm-ostree will not skip it
+  - type: script
+    snippets:
+      - sed -i 's/^enabled=1/enabled=0/' /etc/yum.repos.d/negativo17-fedora-multimedia.repo
+
   # Import consolidated modules
   - from-file: packages.yml
   - from-file: system-services.yml
