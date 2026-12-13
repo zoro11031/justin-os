@@ -55,7 +55,8 @@ for font_name in "${!NERD_FONTS[@]}"; do
   # Extract to font directory
   echo "  Extracting to ${FONT_BASE_DIR}/${font_dir}..."
   mkdir -p "${FONT_BASE_DIR}/${font_dir}"
-  if ! unzip -q -o "${font_name}.zip" -d "${FONT_BASE_DIR}/${font_dir}"; then
+  # Mono variants only: the regular and Propo variants triple the size
+  if ! unzip -q -o "${font_name}.zip" '*NerdFontMono-*' -d "${FONT_BASE_DIR}/${font_dir}"; then
     echo "ERROR: Failed to extract ${font_name}" >&2
     exit ${E_EXTRACT}
   fi
