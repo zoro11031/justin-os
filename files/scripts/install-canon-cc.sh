@@ -13,7 +13,9 @@ readonly SHARE_DIR="/usr/share/canon-cc"
 TEMP_DIR=$(mktemp -d)
 trap 'rm -rf "${TEMP_DIR}"' EXIT
 
-install -m600 "${KEY_FILE}" "${TEMP_DIR}/key"
+# Secrets lose their trailing newline, and OpenSSH will not load a key without one.
+install -m600 /dev/null "${TEMP_DIR}/key"
+{ cat "${KEY_FILE}"; echo; } > "${TEMP_DIR}/key"
 echo "${GITHUB_HOST_KEY}" > "${TEMP_DIR}/known_hosts"
 export GIT_SSH_COMMAND="ssh -i ${TEMP_DIR}/key -o IdentitiesOnly=yes -o UserKnownHostsFile=${TEMP_DIR}/known_hosts"
 
