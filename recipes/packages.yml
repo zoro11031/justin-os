@@ -22,7 +22,7 @@ modules:
       - zoxide # Smarter cd command with frecency-based directory jumping
       - ghostty # Terminal emulator with enhanced features written in zig
       - git-delta # Enhanced git diff viewer with syntax highlighting
-      - tealdeer # Fast tldr client for simplified command examples
+      - tldr # tldr client for simplified command examples
 
       # Fonts
       - jetbrains-mono-fonts-all # JetBrains Mono with Nerd Font symbols
