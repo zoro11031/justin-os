@@ -34,6 +34,11 @@ modules:
         - firefox
         - firefox-langpacks
 
+  # Bring all of KDE Frameworks to one version after the Qt bump pyside6 pulls in
+  - type: script
+    scripts:
+      - sync-kde-frameworks.sh
+
   # Ensure the Microsoft GPG key is present before repo configuration
   - type: script
     scripts:
