@@ -34,6 +34,7 @@ xfn5JwgySBIdWWvtOI05gw==
 EOKEY
 )
 
+# shellcheck disable=SC2329 # invoked via trap
 cleanup() {
   rm -f "$TMP_KEY"
   if [[ -n "$FALLBACK_TMP" ]]; then
