@@ -43,9 +43,15 @@ jobs:
       - name: Validate recipes, signing key, and repo hygiene
         run: |
           python3 - <<'PY'
-          import pathlib, sys, yaml
+          import pathlib, re, sys, yaml
 
           errors = []
+
+          for sh in sorted(pathlib.Path("files/scripts").glob("*.sh")):
+              for lineno, line in enumerate(sh.read_text().splitlines(), 1):
+                  for m in re.finditer(r'(?:SHA256|\[[^\]]+\])="([0-9a-fA-F]{32,})"', line):
+                      if len(m.group(1)) != 64:
+                          errors.append(f"{sh}:{lineno}: SHA256 digest length is {len(m.group(1))}, expected 64")
 
           cosign = pathlib.Path("cosign.pub")
           if not cosign.is_file() or "BEGIN PUBLIC KEY" not in cosign.read_text():
@@ -140,6 +146,10 @@ jobs:
           retry_push_count: 5
           maximize_build_space: true
           verify_install: true
+
+      - name: Clear cached slsa-verifier before retry
+        if: steps.build_attempt_1.outcome == 'failure'
+        run: rm -rf "${HOME}/.slsa"
 
       - name: Build Custom Image (attempt 2)
         if: steps.build_attempt_1.outcome == 'failure'
