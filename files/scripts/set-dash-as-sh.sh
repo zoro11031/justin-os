@@ -1,27 +1,20 @@
 #!/usr/bin/env bash
-# Change system shell /bin/sh to dash
+# Change system shell /bin/sh to dash.
 set -euo pipefail
 
 echo "Changing /bin/sh to dash..."
 
-# Remove the existing /bin/sh symlink (usually points to bash)
-if [ -L /bin/sh ]; then
-    rm -f /bin/sh
-elif [ -f /bin/sh ]; then
-    # If it's a regular file, back it up
-    mv /bin/sh /bin/sh.backup
+if [[ ! -x /usr/bin/dash ]]; then
+  echo "ERROR: /usr/bin/dash is missing or not executable; refusing to change /bin/sh" >&2
+  exit 1
 fi
 
-# Create symlink to dash
-ln -sf /usr/bin/dash /bin/sh
+ln -sfn /usr/bin/dash /bin/sh
 
-# Verify the change
-if [ -L /bin/sh ] && [ "$(readlink /bin/sh)" = "/usr/bin/dash" ]; then
-    echo "Successfully changed /bin/sh to dash"
-    ls -l /bin/sh
+if [[ -L /bin/sh ]] && [[ "$(readlink /bin/sh)" == "/usr/bin/dash" ]] && /bin/sh -c 'true'; then
+  echo "Successfully changed /bin/sh to dash"
+  ls -l /bin/sh
 else
-    echo "ERROR: Failed to change /bin/sh to dash" >&2
-    exit 1
+  echo "ERROR: Failed to verify /bin/sh -> /usr/bin/dash" >&2
+  exit 1
 fi
-
-exit 0

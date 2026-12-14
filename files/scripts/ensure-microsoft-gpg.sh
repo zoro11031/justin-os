@@ -50,6 +50,7 @@ trap cleanup EXIT
 fingerprint_for() {
   local key_file="$1"
   local gpg_output
+  local gpg_output_and_err
 
   if ! gpg_output_and_err="$(gpg --with-colons --show-keys "$key_file" 2>&1)"; then
     echo "gpg failed to inspect $key_file (gpg may not be installed or file may be corrupted)" >&2

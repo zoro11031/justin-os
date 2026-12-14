@@ -16,6 +16,8 @@ die() {
   exit 1
 }
 
+[[ -f /usr/lib/group ]] || die "/usr/lib/group does not exist."
+
 ensure_group() {
   local name="$1"
   local gid="$2"
@@ -23,7 +25,8 @@ ensure_group() {
 
   # A groupadd in an earlier build step puts the group in /etc/group, where
   # layering does not look; drop it so /usr/lib/group is the only copy.
-  sed -i "/^${name}:/d" /etc/group /etc/gshadow
+  [[ -f /etc/group ]] && sed -i "/^${name}:/d" /etc/group
+  [[ -f /etc/gshadow ]] && sed -i "/^${name}:/d" /etc/gshadow
 
   if grep -q "^${name}:x:${gid}:" /usr/lib/group; then
     log "Group '${name}' already has GID ${gid}."
@@ -34,7 +37,10 @@ ensure_group() {
   owner=$(awk -F: -v gid="${gid}" '$3 == gid {print $1; exit}' /usr/lib/group /etc/group)
   [[ -z "${owner}" ]] || die "GID ${gid} for '${name}' is already used by '${owner}'."
 
-  echo "${name}:x:${gid}:" >> /usr/lib/group
+  if [[ -s /usr/lib/group ]] && [[ -n "$(tail -c 1 /usr/lib/group)" ]]; then
+    printf '\n' >> /usr/lib/group
+  fi
+  printf '%s:x:%s:\n' "${name}" "${gid}" >> /usr/lib/group
   log "Added group '${name}' with GID ${gid} to /usr/lib/group."
 }
 

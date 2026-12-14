@@ -1,0 +1,50 @@
+---
+# yaml-language-server: $schema=https://schema.blue-build.org/module-list-v1.json
+# Shared Canon imageCLASS MF753Cdw II driver, Canon Control Center, calibrated
+# profiles, full runtime dependencies, and default CUPS queue service.
+modules:
+  - type: dnf
+    install:
+      packages:
+        # Printing, raster/spool pipeline, preview, and image/SVG conversion
+        - cups
+        - cups-filters
+        - ghostscript
+        - poppler-utils
+        - librsvg2-tools
+        - avahi-tools
+        - net-snmp-utils
+
+        # Python runtime, Qt 6 GUI bindings (with Wayland support), image & CUPS libs
+        - python3-pyside6
+        - qt6-qtwayland
+        - python3-numpy
+        - python3-requests
+        - python3-pillow
+        - python3-cups
+
+        # Build-time repository clone tooling
+        - git
+        - openssh-clients
+
+  # Canon UFR II printer driver (MF753Cdw II / MF750C II series)
+  - type: script
+    scripts:
+      - install-canon-ufr2.sh
+
+  # Canon Control Center: CUPS filter, extended PPDs, calibrated profiles, CLI & GUI
+  - type: script
+    secrets:
+      - type: env
+        name: CANON_SUITE_DEPLOY_KEY
+        mount:
+          type: file
+          destination: /tmp/canon-suite-key
+    scripts:
+      - install-canon-cc.sh
+
+  # Create the MF753 print queue on first boot using the extended PPD
+  - type: systemd
+    system:
+      enabled:
+        - canon-mf753-queue.service

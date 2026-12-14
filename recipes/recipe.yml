@@ -1,86 +1,50 @@
 ---
 # yaml-language-server: $schema=https://schema.blue-build.org/recipe-v1.json
-# image will be published to ghcr.io/<user>/<name>
 name: justin-os
-# description will be included in the image's metadata
-description: This is my personal OS image.
+description: Personal Fedora Kinoite image with curated CLI tooling, virtualization, and Canon MF753Cdw II support.
 
-# the base image to build on top of (FROM) and the version tag to use
 base-image: ghcr.io/ublue-os/kinoite-main
 image-version: latest # follows the newest Fedora release
 
-# module configuration, executed in order
-# you can include multiple instances of the same module
 modules:
-  # Copy system files and home directory templates
+  # Copy shared and desktop-specific system files
   - type: files
     files:
       - source: system
-        destination: / # System files and configurations
+        destination: /
+      - source: desktop
+        destination: /
 
-  # DNF packages
-  - type: dnf
-    install:
-      packages:
-        - micro
-        - python3-pyside6
-        - python3-numpy
-        - python3-requests
-        - net-snmp-utils
-        - ghostscript
-        - poppler-utils
-    remove:
-      packages:
-        - firefox
-        - firefox-langpacks
+  # Ensure the Microsoft GPG key is present before vscode.repo is used,
+  # and seed capture groups in /usr/lib/group for layered wireshark-cli.
+  - type: script
+    scripts:
+      - ensure-microsoft-gpg.sh
+      - ensure-capture-groups.sh
+
+  # Core packages, virtualization stack, Firefox removal, and services
+  - from-file: packages.yml
+
+  # Canon UFR II driver, Canon Control Center, calibrated profiles, and MF753 queue
+  - from-file: canon-suite.yml
 
   # Bring all of KDE Frameworks to one version after the Qt bump pyside6 pulls in
   - type: script
     scripts:
       - sync-kde-frameworks.sh
 
-  # Ensure the Microsoft GPG key is present before repo configuration
-  - type: script
-    scripts:
-      - ensure-microsoft-gpg.sh
-
-  # Seed capture groups used by Wireshark/tcpdump-style package metadata.
-  - type: script
-    scripts:
-      - ensure-capture-groups.sh
-
-  # Canon UFR II printer driver (MF753Cdw II)
-  - type: script
-    scripts:
-      - install-canon-ufr2.sh
-
-  # Import consolidated modules
-  - from-file: packages.yml
+  # System services and default Flatpaks
   - from-file: system-services.yml
   - from-file: common-flatpaks.yml
 
-  # Canon Control Center: CUPS filter, extended PPDs and Python package
-  - type: script
-    secrets:
-      - type: env
-        name: CANON_SUITE_DEPLOY_KEY
-        mount:
-          type: file
-          destination: /tmp/canon-suite-key
-    scripts:
-      - install-canon-cc.sh
+  # Shared Microsoft Core Fonts, Nerd Fonts, and MesloLGS NF
+  - from-file: shared-fonts.yml
 
-  # Shared Microsoft font installation and shell configuration sequence
-  - from-file: shared-fonts-shell.yml
-
-  # Rebuild the hicolor icon cache after all icons are installed
+  # Rebuild caches, switch /bin/sh to dash, and verify all image invariants
   - type: script
     scripts:
       - update-icon-cache.sh
+      - set-dash-as-sh.sh
+      - verify-image.sh
 
   - type: signing
-
-  # Change /bin/sh to dash (MUST BE LAST - after all package operations)
-  - type: script
-    scripts:
-      - set-dash-as-sh.sh

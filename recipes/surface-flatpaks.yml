@@ -1,24 +1,26 @@
+---
+# yaml-language-server: $schema=https://schema.blue-build.org/module-list-v1.json
 modules:
   - type: default-flatpaks@v1
     notify: true
     system:
       install:
-        # Browsers (touch-friendly)
+        # Browsers
         - com.brave.Browser
         - com.google.Chrome
+        - org.mozilla.firefox
 
         # GNOME Core Apps
         - org.gnome.Calculator
         - org.gnome.Calendar
-        - org.gnome.Cheese
         - org.gnome.Contacts
         - org.gnome.Evince
         - org.gnome.Loupe
         - org.gnome.Maps
+        - org.gnome.Snapshot
         - org.gnome.TextEditor
         - org.gnome.Weather
         - org.gnome.clocks
-        - org.gnome.Snapshot
 
         # Productivity
         - com.bitwarden.desktop
@@ -29,7 +31,7 @@ modules:
         # Communication
         - com.discordapp.Discord
 
-        # Media (touch-friendly players)
+        # Media
         - com.github.iwalton3.jellyfin-media-player
         - com.plexamp.Plexamp
         - tv.plex.PlexDesktop

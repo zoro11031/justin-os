@@ -7,17 +7,113 @@ on:
   push:
     paths-ignore: # don't rebuild if only documentation has changed
       - "**.md"
-
   pull_request:
   workflow_dispatch: # allow manually triggering builds
+
 concurrency:
-  # only run one build at a time
   group: ${{ github.workflow }}-${{ github.ref || github.run_id }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 jobs:
+  validate:
+    name: Validate Recipes & Scripts
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Lint shell scripts and helpers
+        run: |
+          set -euo pipefail
+          for script in files/scripts/*.sh; do
+            test -x "$script" || { echo "ERROR: $script is not executable" >&2; exit 1; }
+            bash -n "$script"
+          done
+          shellcheck -x files/scripts/*.sh
+
+          for helper in files/desktop/usr/libexec/* files/system/usr/libexec/*; do
+            test -x "$helper" || { echo "ERROR: $helper is not executable" >&2; exit 1; }
+            sh -n "$helper"
+          done
+          shellcheck files/desktop/usr/libexec/* files/system/usr/libexec/* files/system/etc/profile.d/*.sh
+
+      - name: Validate recipes, signing key, and repo hygiene
+        run: |
+          python3 - <<'PY'
+          import pathlib, sys, yaml
+
+          errors = []
+
+          cosign = pathlib.Path("cosign.pub")
+          if not cosign.is_file() or "BEGIN PUBLIC KEY" not in cosign.read_text():
+              errors.append("cosign.pub is missing or not a valid PEM public key")
+
+          for root in ("files/system", "files/desktop"):
+              for gk in pathlib.Path(root).rglob(".gitkeep"):
+                  errors.append(f"stray placeholder shipped into image root: {gk}")
+
+          recipes_dir = pathlib.Path("recipes")
+          for yml in sorted(pathlib.Path(".").rglob("*.yml")):
+              if ".git" in yml.parts:
+                  continue
+              raw = yml.read_text()
+              if not raw.endswith("\n"):
+                  errors.append(f"{yml}: missing trailing newline")
+              try:
+                  data = yaml.safe_load(raw)
+              except Exception as exc:
+                  errors.append(f"Invalid YAML in {yml}: {exc}")
+                  continue
+              if yml.parent != recipes_dir:
+                  continue
+              head = "\n".join(raw.splitlines()[:2])
+              if "$schema=" not in head:
+                  errors.append(f"{yml}: missing $schema header")
+              modules = data.get("modules", [data]) if isinstance(data, dict) else []
+              for mod in modules:
+                  if not isinstance(mod, dict):
+                      continue
+                  if "from-file" in mod:
+                      target = recipes_dir / mod["from-file"]
+                      if not target.is_file():
+                          errors.append(f"{yml}: missing from-file target {target}")
+                  if mod.get("type") == "rpm-ostree":
+                      errors.append(f"{yml}: deprecated rpm-ostree module found; use dnf")
+                  if mod.get("type") == "script":
+                      for s in mod.get("scripts", []):
+                          target = pathlib.Path("files/scripts") / s
+                          if not target.is_file():
+                              errors.append(f"{yml}: missing script {target}")
+                  if mod.get("type") == "files":
+                      for f in mod.get("files", []):
+                          target = pathlib.Path("files") / f["source"]
+                          if not target.is_dir():
+                              errors.append(f"{yml}: missing files source {target}")
+                  if mod.get("type") == "dnf":
+                      repo_files = (mod.get("repos") or {}).get("files", [])
+                      if isinstance(repo_files, dict):
+                          repo_files = repo_files.get("add", [])
+                      for rf in repo_files:
+                          if not rf.startswith(("http://", "https://")):
+                              target = pathlib.Path("files/dnf") / rf
+                              if not target.is_file():
+                                  errors.append(f"{yml}: missing local dnf repo {target}")
+
+          if errors:
+              for e in errors:
+                  print(f"ERROR: {e}", file=sys.stderr)
+              sys.exit(1)
+          print("All recipes, signing key, and repo hygiene checks passed.")
+          PY
+
   bluebuild:
     name: Build Custom Image
+    needs: validate
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     env:
       CANON_SUITE_DEPLOY_KEY: ${{ secrets.CANON_SUITE_DEPLOY_KEY }}
     permissions:
@@ -25,15 +121,13 @@ jobs:
       packages: write
       id-token: write
     strategy:
-      fail-fast: false # stop GH from cancelling all matrix builds if one fails
+      fail-fast: false # allow other matrix images to finish if one fails
       matrix:
         recipe:
-          # !! Add your recipes here
           - recipe.yml
           - recipe-surface.yml
 
     steps:
-      # the build is fully handled by the reusable github action
       - name: Build Custom Image (attempt 1)
         id: build_attempt_1
         continue-on-error: true
@@ -44,12 +138,10 @@ jobs:
           registry_token: ${{ github.token }}
           pr_event_number: ${{ github.event.number }}
           retry_push_count: 5
-
-          # enabled by default, disable if your image is small and you want faster builds
           maximize_build_space: true
+          verify_install: true
 
       - name: Build Custom Image (attempt 2)
-        id: build_attempt_2
         if: steps.build_attempt_1.outcome == 'failure'
         uses: blue-build/github-action@v1.14
         with:
@@ -58,10 +150,5 @@ jobs:
           registry_token: ${{ github.token }}
           pr_event_number: ${{ github.event.number }}
           retry_push_count: 5
-
-          # enabled by default, disable if your image is small and you want faster builds
           maximize_build_space: true
-
-      - name: Fail if both attempts fail
-        if: steps.build_attempt_1.outcome == 'failure' && (steps.build_attempt_2.outcome == 'failure' || steps.build_attempt_2.outcome == 'cancelled')
-        run: exit 1
+          verify_install: true

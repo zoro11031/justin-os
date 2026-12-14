@@ -1,84 +1,84 @@
+---
+# yaml-language-server: $schema=https://schema.blue-build.org/module-list-v1.json
 modules:
-  # Development tooling is now managed in a Fedora distrobox container
-  # (see docs/DEV_IN_CONTAINER.md and scripts/setup-fedora-distrobox.sh)
-
-  # Core system packages and utilities
-  - type: rpm-ostree
+  # Core system packages, CLI utilities, fonts, and virtualization
+  - type: dnf
     repos:
-      - https://copr.fedorainfracloud.org/coprs/scottames/ghostty/repo/fedora-%OS_VERSION%/scottames-ghostty-fedora-%OS_VERSION%.repo
-      - vscode.repo # stage local repo definition from files/rpm-ostree/vscode.repo
+      cleanup: true
+      copr:
+        enable:
+          - scottames/ghostty
+      files:
+        - vscode.repo # staged from files/dnf/vscode.repo
     install:
-      # Shell & Terminal
-      - bat # Syntax highlighting for cat
-      - btop
-      - dialog
-      - fastfetch
-      - zsh
-      - dash # POSIX-compliant system shell that is up to 4x faster than bash
-      - stow
-      - yad
-      - neovim
-      - fzf # Fuzzy finder
-      - zoxide # Smarter cd command with frecency-based directory jumping
-      - ghostty # Terminal emulator with enhanced features written in zig
-      - git-delta # Enhanced git diff viewer with syntax highlighting
-      - tldr # tldr client for simplified command examples
+      packages:
+        # Shell & Terminal
+        - bat # Syntax highlighting for cat
+        - btop
+        - dash # POSIX-compliant system shell for /bin/sh
+        - dialog
+        - fastfetch
+        - fzf # Fuzzy finder
+        - ghostty # Terminal emulator written in Zig
+        - git
+        - git-delta # Enhanced git diff viewer
+        - micro
+        - neovim
+        - stow
+        - tldr # Simplified command examples
+        - yad
+        - zoxide # Smarter cd command
+        - zsh
 
-      # Fonts
-      - jetbrains-mono-fonts-all # JetBrains Mono with Nerd Font symbols
-      - fira-code-fonts # Popular coding font with ligatures
-      - google-noto-sans-fonts # Universal font coverage
-      - google-noto-emoji-fonts # Emoji support
+        # Fonts
+        - fira-code-fonts
+        - google-noto-emoji-fonts
+        - google-noto-sans-fonts
+        - jetbrains-mono-fonts-all
 
-      # GUI
-      - gnome-disk-utility
+        # GUI & System utilities
+        - code # Visual Studio Code
+        - curl
+        - earlyoom
+        - gnome-disk-utility
+        - htop
+        - jq
+        - lm_sensors
+        - rsync
+        - tailscale
+        - tree
+        - unzip
+        - wget
 
-      # System utilities
-      - lm_sensors # Hardware monitoring
-      - earlyoom # Early OOM Daemon
-      - htop # Process viewer
-      - rsync # File synchronization
-      - tree # Directory tree viewer
-      - unzip # Archive extraction
-      - curl # HTTP client
-      - wget # File downloader
-      - jq # JSON processor
-      - code # Visual Studio Code
-      - tailscale # Zero-config VPN
+        # Virtualization & Containers
+        - docker
+        - docker-compose
+        - edk2-ovmf
+        - gnome-boxes
+        - guestfs-tools
+        - libguestfs
+        - libvirt
+        - libvirt-daemon-config-network
+        - libvirt-daemon-kvm
+        - nmap-ncat
+        - qemu-kvm
+        - remmina
+        - spice-gtk
+        - swtpm
+        - virt-install
+        - virt-manager
+        - virt-top
+        - virt-viewer
+    remove:
+      packages:
+        # Firefox is provided via Flatpak
+        - firefox
+        - firefox-langpacks
 
-  # Virtualization
-  - type: rpm-ostree
-    install:
-      # Virtualization
-      - guestfs-tools
-      - gnome-boxes
-      - libvirt
-      - libvirt-daemon-config-network
-      - libvirt-daemon-kvm
-      - nmap-ncat
-      - qemu-kvm
-      - remmina
-      - spice-gtk
-      - swtpm
-      - virt-install
-      - virt-manager
-      - virt-top
-      - virt-viewer
-      - edk2-ovmf
-
-      # Note: development languages, editors and CLI tooling (go, python, node,
-      # editors like VS Code, linters, etc.) have been removed from the
-      # system image and should be installed inside a Fedora distrobox. See
-      # docs/DEV_IN_CONTAINER.md for setup and a convenience script in
-      # scripts/setup-fedora-distrobox.sh.
-      - libguestfs
-      - docker
-      - docker-compose
-      - git
-
-  # Enable virtualization and container services
+  # Enable virtualization, container, and VPN services
   - type: systemd
     system:
       enabled:
         - docker.service
         - libvirtd.service
+        - tailscaled.service

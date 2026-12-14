@@ -7,6 +7,10 @@ set -euo pipefail
 dnf -y upgrade 'kf6-*'
 
 versions=$(rpm -qa 'kf6-*' --qf '%{NAME} %{VERSION}\n' | awk '$1 != "kf6-filesystem" && $2 ~ /^6\./ {print $2}' | sort -u)
+if [[ -z "${versions}" ]]; then
+  echo "sync-kde-frameworks: ERROR: no KDE Frameworks 6 packages found" >&2
+  exit 1
+fi
 if [[ $(wc -l <<< "${versions}") -ne 1 ]]; then
   echo "sync-kde-frameworks: mixed KDE Frameworks versions:" >&2
   rpm -qa 'kf6-*' --qf '%{NAME} %{VERSION}\n' | sort -k2 >&2

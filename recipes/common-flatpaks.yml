@@ -1,3 +1,5 @@
+---
+# yaml-language-server: $schema=https://schema.blue-build.org/module-list-v1.json
 modules:
   - type: default-flatpaks@v1
     notify: true
@@ -8,16 +10,16 @@ modules:
         - net.cozic.joplin_desktop
         - net.ankiweb.Anki
         - com.nextcloud.desktopclient.nextcloud
-        
+
         # Browsers
         - com.brave.Browser
         - com.google.Chrome
         - org.mozilla.firefox
-        
+
         # Communication
         - com.discordapp.Discord
         - us.zoom.Zoom
-        
+
         # Media
         - com.github.iwalton3.jellyfin-media-player
         - com.plexamp.Plexamp
@@ -26,15 +28,15 @@ modules:
         - org.videolan.VLC
         - org.kde.haruna
         - org.kde.elisa
-        
+
         # Gaming
         - com.valvesoftware.Steam
         - com.vysp3r.ProtonPlus
-        
+
         # Office
         - org.libreoffice.LibreOffice
         - org.onlyoffice.desktopeditors
-        
+
         # KDE Apps
         - org.kde.gwenview
         - org.kde.kcalc
@@ -46,11 +48,9 @@ modules:
         - org.kde.krdc
         - org.kde.okular
         - org.kde.skanpage
-        
+
         # Utilities
         - com.github.marhkb.Pods
         - com.github.tchx84.Flatseal
         - io.github.dvlv.boxbuddyrs
         - it.mijorus.gearlever
-        - org.gnome.Calculator
-        - org.gnome.Loupe

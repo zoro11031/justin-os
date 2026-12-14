@@ -1,20 +1,28 @@
+---
+# yaml-language-server: $schema=https://schema.blue-build.org/module-list-v1.json
+# Surface variant packages (lighter host set without dash or virtualization stack)
 modules:
-  # Surface variant packages (lighter set without dash shell)
-  - type: rpm-ostree
+  - type: dnf
     install:
-      # Shell & Terminal
-      - fastfetch
-      - zsh
+      packages:
+        # Shell & Terminal
+        - fastfetch
+        - zsh
 
-      # GUI
-      - gnome-disk-utility
+        # GUI
+        - gnome-disk-utility
 
-      # System utilities
-      - lm_sensors # Hardware monitoring
-      - earlyoom # Early OOM Daemon
-      - htop # Process viewer
-      - rsync # File synchronization
-      - tree # Directory tree viewer
-      - unzip # Archive extraction
-      - curl # HTTP client
-      - wget # File downloader
+        # System utilities
+        - curl
+        - earlyoom
+        - htop
+        - lm_sensors
+        - rsync
+        - tree
+        - unzip
+        - wget
+    remove:
+      packages:
+        # Firefox is provided via Flatpak
+        - firefox
+        - firefox-langpacks

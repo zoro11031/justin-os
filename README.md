@@ -1,6 +1,6 @@
 # justin-os &nbsp; [![build](https://github.com/zoro11031/justin-os/actions/workflows/build.yml/badge.svg)](https://github.com/zoro11031/justin-os/actions/workflows/build.yml)
 
-Fedora Atomic images tuned for daily development, built on Universal Blue with a lean host and a polished zsh experience.
+Personal Fedora Atomic images built on Universal Blue (`latest`) with BlueBuild, tuned for daily use with consistent printing, font, and Flatpak configurations across desktop and Surface hardware.
 
 ---
 
@@ -8,8 +8,8 @@ Fedora Atomic images tuned for daily development, built on Universal Blue with a
 
 | Image | Desktop | Highlights |
 | --- | --- | --- |
-| `justin-os` | KDE Plasma (Kinoite) | `/bin/sh` → `dash`, zsh for users, curated CLI tools |
-| `justin-os-surface` | GNOME (Silverblue + linux-surface) | Touch/stylus extras, Surface-tailored Flatpaks, Microsoft Core Fonts |
+| `justin-os` | KDE Plasma (Kinoite) | `/bin/sh` → `dash`, zsh, Ghostty, VS Code, Docker/libvirt, Canon MF753Cdw II suite, MS & Nerd Fonts |
+| `justin-os-surface` | GNOME (Silverblue + `linux-surface`) | Surface Pro 7 kernel/touch/stylus (`iptsd`, `libwacom-surface`, `thermald`), Canon MF753Cdw II suite, MS & Nerd Fonts |
 
 ---
 
@@ -31,32 +31,35 @@ Fedora Atomic images tuned for daily development, built on Universal Blue with a
 
 ---
 
+## Canon MF753Cdw II Support
 
-## Flatpaks & Updates
+Both images include the full Canon printing stack (`recipes/canon-suite.yml`):
 
-Systemd services handle Flatpaks after each new deployment:
-
-- `flatpak-auto-update.timer` → runs weekly to update both user and system scopes; exits quietly if offline.
-
-If Flatpaks aren't installed when you first boot, you can force install all the default Flatpaks found in the common-flatpaks.yml file using the following command:
-
-```bash
-bluebuild-flatpak-manager apply all
-```
+- Canon UFR II driver (`cnrdrvcups-ufr2-uk` v6.40) with native CanoFine libraries (`libcaepcmufr2.so.1`)
+- Canon Control Center (`canon-cc` Qt 6 GUI and `canon-print` CLI), extended PPDs, and CUPS post-filter
+- Full runtime support for PDF, raster images (`python3-pillow`), SVGs (`rsvg-convert`), native CUPS (`python3-cups`), SNMP, and mDNS discovery (`avahi-browse`)
+- System-wide calibrated cardstock/foil profiles in `/usr/share/canon-cc/profiles` exposed via `CANON_CC_PROFILE_PATH` (user profiles in `~/.config/canon-cc/profiles` override them)
+- Automatic first-boot `MF753` CUPS queue creation (`canon-mf753-queue.service`)
 
 ---
 
 ## Surface Extras
 
-The Surface variant layers:
+The Surface variant (`recipes/recipe-surface.yml`) layers:
 
-- linux-surface kernel and firmware helpers (`iptsd`, `libwacom-surface`, `thermald`)
-- Touch/stylus-friendly Flatpaks (Loupe, Weather, Xournal++, Krita, etc.)
+- `linux-surface` kernel, `iptsd`, `libwacom-surface`, `surface-secureboot`, and `thermald` with rebuilt `initramfs`
+- Touch/stylus-friendly Flatpaks (Xournal++, Krita, GNOME Core apps, and browsers)
+
+If Secure Boot is enabled on Surface hardware, enroll the MOK once after rebasing:
+
+```bash
+sudo mokutil --import /usr/share/surface-secureboot/surface.cer
+```
 
 ---
 
-## Notes & Support
+## Notes
 
-- Third-party scripts that need bash should use `#!/bin/bash`; system `/bin/sh` runs `dash` for speed and POSIX compliance.
-- Re-run the distrobox setup anytime to pull updated tooling without worrying about duplicate PATH lines.
-- Questions or issues? Open one on GitHub. Contributions and tweaks welcome.
+- Flatpaks are installed via `default-flatpaks@v1` and kept up to date by the base Universal Blue image timers.
+- On `justin-os`, `/bin/sh` points to `dash` for POSIX speed; scripts requiring bash should use `#!/usr/bin/env bash`.
+- `ensure-capture-groups.sh` seeds fixed `wireshark` (850) and `usbmon` (851) GIDs in `/usr/lib/group` so `wireshark-cli` can be layered cleanly with `rpm-ostree`.

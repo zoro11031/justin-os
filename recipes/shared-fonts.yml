@@ -1,0 +1,19 @@
+---
+# yaml-language-server: $schema=https://schema.blue-build.org/module-list-v1.json
+# Shared Microsoft Core Fonts, Nerd Fonts (Mono), and MesloLGS NF installation.
+modules:
+  - type: dnf
+    install:
+      packages:
+        - cabextract
+        - fontconfig
+        - mkfontscale
+        - xorg-x11-font-utils # Required by msttcore-fonts-installer RPM metadata
+
+  - type: script
+    scripts:
+      - install-ms-fonts-build.sh
+      - install-nerd-fonts-build.sh
+    snippets:
+      - restorecon -R /usr/share/fonts/
+      - fc-cache -f

@@ -5,6 +5,5 @@ system:
   enabled:
     - earlyoom.service
     - update-hosts.service
-    - canon-mf753-queue.service
   masked:
     - systemd-oomd.service

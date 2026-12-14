@@ -1,0 +1,22 @@
+[Unit]
+Description=Append custom LAN hosts to /etc/hosts
+After=local-fs.target network-pre.target
+Before=network.target
+ConditionPathExists=/etc/hosts
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/justin-os-update-hosts
+RemainAfterExit=yes
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/etc/hosts
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+
+[Install]
+WantedBy=multi-user.target
