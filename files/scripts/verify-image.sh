@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Final build-time invariant gate for both justin-os (Kinoite) and
-# justin-os-surface (Silverblue). Fails the build before push if any critical
-# runtime piece, service, font, driver, or kernel invariant regresses.
+# justin-os-surface (Silverblue). Runs last so all checks—including Qt/KDE
+# imports, Canon native bindings, fonts, services, and kernel/initramfs—test
+# the exact final shipped image state.
 set -euo pipefail
 
 fail() {
@@ -44,6 +45,7 @@ grep -q '^usbmon:x:851:' /usr/lib/group || fail "usbmon:851 missing from /usr/li
 
 # 3. Native Firefox removed (Flatpak Firefox used on both variants)
 ! rpm -q firefox >/dev/null 2>&1 || fail "native firefox RPM should not be installed"
+! rpm -q firefox-langpacks >/dev/null 2>&1 || fail "native firefox-langpacks RPM should not be installed"
 
 # 4. Build-only third-party repos disabled/cleaned up so client-side layering stays resilient
 [[ ! -e /etc/yum.repos.d/vscode.repo ]] || fail "build-only repo file was not cleaned up: /etc/yum.repos.d/vscode.repo"
@@ -57,7 +59,7 @@ fi
 assert_enabled earlyoom.service
 assert_masked systemd-oomd.service
 
-# 6. Canon UFR II driver, Canon Control Center, profiles, and MF753 queue
+# 6. Canon UFR II driver, Canon Control Center, runtime CLI/Python/Qt6/CanoFine, and MF753 queue
 assert_exec /usr/lib/cups/filter/rastertoufr2
 assert_exec /usr/lib/cups/filter/canon-cpca-wrapper
 assert_exec /usr/bin/cnrsdrvufr2
@@ -75,16 +77,58 @@ assert_file /etc/environment.d/60-canon-cc.conf
 assert_file /etc/profile.d/canon-cc.sh
 assert_enabled canon-mf753-queue.service
 
+for bin in gs pdfinfo pdftoppm rsvg-convert snmpget avahi-browse lpadmin lpstat cupsfilter canon-cc canon-print; do
+  command -v "${bin}" >/dev/null 2>&1 || fail "missing required Canon runtime tool: ${bin}"
+done
+
 shopt -s nullglob
 canon_profiles=(/usr/share/canon-cc/profiles/*.json)
 shopt -u nullglob
 (( ${#canon_profiles[@]} >= 5 )) || fail "expected >=5 Canon profiles, found ${#canon_profiles[@]}"
 
+# End-to-end headless import, native CanoFine, Qt 6, image/CUPS bindings, and profile check
+# (-B avoids writing __pycache__ into /usr/share/canon-cc)
+PYTHONPATH="/usr/share/canon-cc" \
+CANON_CC_PROFILE_PATH="/usr/share/canon-cc/profiles" \
+QT_QPA_PLATFORM=offscreen \
+python3 -B - <<'PY'
+import ctypes
+import cups
+import numpy
+import requests
+from PIL import Image
+from PySide6 import QtWidgets
+
+import canon_cc.calibration
+import canon_cc.canofine
+import canon_cc.cli
+import canon_cc.device
+import canon_cc.images
+import canon_cc.inject
+import canon_cc.profiles
+import canon_cc.raster_stage
+import canon_cc.snmp
+import canon_cc.testsheets
+
+ctypes.CDLL("libcaepcmufr2.so.1")
+
+loaded = canon_cc.profiles.all_profiles()
+expected = {"300 gsm Cardstock", "310 gsm Cardstock", "330 gsm Cardstock", "300 gsm Foil"}
+missing = expected - set(loaded)
+if missing:
+    raise SystemExit(f"missing shipped Canon profiles: {sorted(missing)}")
+
+print(f"verify-image: Canon runtime verified (Qt 6, Pillow, pycups, CanoFine, {len(loaded)} profiles)")
+PY
+
 # 7. Fonts and icon cache
 shopt -s nullglob
-ms_fonts=(/usr/share/fonts/msttcore/*.ttf /usr/share/fonts/msttcore/*.TTF)
+ms_fonts=(/usr/share/fonts/msttcore/*.ttf)
 shopt -u nullglob
-(( ${#ms_fonts[@]} >= 20 )) || fail "expected >=20 MS Core Fonts, found ${#ms_fonts[@]}"
+(( ${#ms_fonts[@]} >= 50 )) || fail "expected >=50 MS Core Fonts, found ${#ms_fonts[@]}"
+for req_font in arial.ttf times.ttf cour.ttf calibri.ttf tahoma.ttf; do
+  assert_file "/usr/share/fonts/msttcore/${req_font}"
+done
 for nf_dir in cascadia-code hack iosevka source-code-pro meslolgs-nf; do
   shopt -s nullglob
   nf_files=(/usr/share/fonts/nerd-fonts/"${nf_dir}"/*.ttf /usr/share/fonts/nerd-fonts/"${nf_dir}"/*.otf)
@@ -104,6 +148,7 @@ shopt -u nullglob
 if rpm -q kernel-surface >/dev/null 2>&1; then
   echo "verify-image: checking Surface (Silverblue) invariants..."
   [[ ! -e /usr/lib/systemd/system/update-hosts.service ]] || fail "update-hosts.service should not be present on Surface"
+  ! rpm -q kernel-surface-default-watchdog >/dev/null 2>&1 || fail "kernel-surface-default-watchdog should not be installed on OSTree"
   assert_enabled thermald.service
   rpm -q libwacom-surface >/dev/null 2>&1 || fail "libwacom-surface not installed"
   ! rpm -q libwacom >/dev/null 2>&1 || fail "stock libwacom should be replaced by libwacom-surface"
@@ -118,10 +163,14 @@ if rpm -q kernel-surface >/dev/null 2>&1; then
   assert_file "${initramfs}"
   initramfs_bytes=$(stat -c '%s' "${initramfs}")
   (( initramfs_bytes > 10485760 )) || fail "initramfs.img looks suspiciously small (${initramfs_bytes} bytes): ${initramfs}"
+  if command -v lsinitrd >/dev/null 2>&1; then
+    lsinitrd --mod "${initramfs}" | grep -qx 'ostree' || fail "initramfs.img is missing the ostree dracut module"
+  fi
 else
   echo "verify-image: checking Desktop (Kinoite) invariants..."
-  [[ -L /bin/sh && "$(readlink /bin/sh)" == "/usr/bin/dash" ]] || fail "/bin/sh does not point to /usr/bin/dash"
+  [[ -L /bin/sh && "$(readlink -f /bin/sh)" == "/usr/bin/dash" ]] || fail "/bin/sh does not resolve to /usr/bin/dash"
   /bin/sh -c 'true' || fail "/bin/sh failed basic execution check"
+  assert_file /etc/pki/rpm-gpg/MICROSOFT.asc
   assert_exec /usr/libexec/justin-os-update-hosts
   assert_enabled update-hosts.service
   assert_enabled docker.service

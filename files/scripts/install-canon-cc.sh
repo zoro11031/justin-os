@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Install the newest Canon Control Center release the way its RPM spec does,
-# along with its calibrated paper/foil profiles and build-time smoke tests.
+# along with its calibrated paper/foil profiles and desktop/icon cache refresh.
 set -euo pipefail
 
 readonly REPO="git@github.com:zoro11031/canon-printer-suite.git"
@@ -37,20 +37,11 @@ retry_cmd() {
   done
 }
 
-VERSION=""
-for attempt in 1 2 3; do
-  if tags_out=$(git ls-remote --tags --refs "${REPO}" 'v*'); then
-    VERSION=$(printf '%s\n' "${tags_out}" | sed 's|.*refs/tags/||' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n1 || true)
-    break
-  fi
-  if (( attempt < 3 )); then
-    echo "install-canon-cc: git ls-remote attempt ${attempt} failed; retrying in 5s..." >&2
-    sleep 5
-  else
-    echo "install-canon-cc: failed to query tags from ${REPO}" >&2
-    exit 1
-  fi
-done
+tags_out=$(retry_cmd git ls-remote --tags --refs "${REPO}" 'v*') || {
+  echo "install-canon-cc: failed to query tags from ${REPO}" >&2
+  exit 1
+}
+VERSION=$(printf '%s\n' "${tags_out}" | sed 's|.*refs/tags/||' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n1 || true)
 
 [[ -n "${VERSION}" ]] || { echo "install-canon-cc: no semver release tags (vX.Y.Z) found" >&2; exit 1; }
 echo "install-canon-cc: installing ${VERSION}"
@@ -72,9 +63,7 @@ if (( ${#profile_files[@]} == 0 )); then
   echo "install-canon-cc: no profile JSON files found in profiles/" >&2
   exit 1
 fi
-for pf in "${profile_files[@]}"; do
-  install -pm 0644 "${pf}" "${PROFILES_DIR}/$(basename "${pf}")"
-done
+install -pm 0644 -t "${PROFILES_DIR}" "${profile_files[@]}"
 
 install -Dpm 0755 filters/canon-cpca-wrapper /usr/lib/cups/filter/canon-cpca-wrapper
 install -Dpm 0644 ppd/CNRCUPSMF750ZS_FULL.ppd /usr/share/cups/model/CNRCUPSMF750ZS_FULL.ppd
@@ -92,48 +81,11 @@ if command -v desktop-file-validate >/dev/null 2>&1; then
   desktop-file-validate "/usr/share/applications/${APP_ID}.desktop"
 fi
 
-# Verify all external CLI tools required for full desktop parity
-for bin in gs pdfinfo pdftoppm rsvg-convert snmpget avahi-browse lpadmin lpstat cupsfilter canon-cc canon-print; do
-  if ! command -v "${bin}" >/dev/null 2>&1; then
-    echo "install-canon-cc: missing required runtime tool '${bin}'" >&2
-    exit 1
-  fi
-done
+# Rebuild the hicolor icon index and desktop MIME database because ostree
+# flattens mtimes to the epoch, so stale caches are never detected automatically.
+gtk-update-icon-cache -f -t /usr/share/icons/hicolor
+if command -v update-desktop-database >/dev/null 2>&1; then
+  update-desktop-database -q /usr/share/applications
+fi
 
-# End-to-end headless import, native CanoFine, Qt 6, image/CUPS bindings, and profile check
-PYTHONPATH="${SHARE_DIR}" \
-CANON_CC_PROFILE_PATH="${PROFILES_DIR}" \
-QT_QPA_PLATFORM=offscreen \
-python3 - <<'PY'
-import ctypes
-import cups
-import numpy
-import requests
-from PIL import Image
-from PySide6 import QtWidgets
-
-import canon_cc.calibration
-import canon_cc.canofine
-import canon_cc.cli
-import canon_cc.device
-import canon_cc.images
-import canon_cc.inject
-import canon_cc.profiles
-import canon_cc.raster_stage
-import canon_cc.snmp
-import canon_cc.testsheets
-
-# Confirm Canon's native CanoFine shared library loads cleanly
-ctypes.CDLL("libcaepcmufr2.so.1")
-
-# Confirm shipped calibrated profiles are discovered via CANON_CC_PROFILE_PATH
-loaded = canon_cc.profiles.all_profiles()
-expected = {"300 gsm Cardstock", "310 gsm Cardstock", "330 gsm Cardstock", "300 gsm Foil"}
-missing = expected - set(loaded)
-if missing:
-    raise SystemExit(f"missing shipped Canon profiles: {sorted(missing)}")
-
-print(f"install-canon-cc: verified imports, Qt 6, Pillow, pycups, CanoFine, and {len(loaded)} profiles")
-PY
-
-find "${SHARE_DIR}" -name __pycache__ -prune -exec rm -rf {} +
+echo "install-canon-cc: installed ${VERSION} with ${#profile_files[@]} profiles"

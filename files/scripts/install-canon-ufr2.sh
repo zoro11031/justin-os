@@ -17,7 +17,9 @@ tar -xzf "${TEMP_DIR}/drv.tar.gz" -C "${TEMP_DIR}" "${RPM}"
 
 # The RPM's %post restarts CUPS through init scripts that do not exist in a
 # container build; ldconfig is the only part of it that matters here.
-dnf install -y --setopt=tsflags=noscripts "${TEMP_DIR}/${RPM}"
+# Integrity is verified above via pinned tarball SHA256; installing directly
+# via rpm avoids unnecessary remote repo metadata checks.
+rpm -ivh --noscripts --nodigest --nosignature "${TEMP_DIR}/${RPM}"
 ldconfig
 
 # Verify all driver components used by CUPS and Canon Control Center

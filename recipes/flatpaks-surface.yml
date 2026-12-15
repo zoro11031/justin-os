@@ -1,5 +1,6 @@
 ---
 # yaml-language-server: $schema=https://schema.blue-build.org/module-list-v1.json
+# Surface (Silverblue) default Flatpaks
 modules:
   - type: default-flatpaks@v1
     notify: true

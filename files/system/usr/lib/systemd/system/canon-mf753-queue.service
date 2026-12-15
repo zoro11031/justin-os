@@ -1,8 +1,9 @@
 [Unit]
 Description=Create the Canon MF753 print queue
-After=cups.socket cups.service
-Wants=cups.socket cups.service
+After=cups.socket
+Wants=cups.socket
 ConditionPathExists=/usr/share/cups/model/CNRCUPSMF750ZS_FULL.ppd
+ConditionPathExists=!/etc/cups/ppd/MF753.ppd
 
 [Service]
 Type=oneshot

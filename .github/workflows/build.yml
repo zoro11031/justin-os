@@ -8,6 +8,8 @@ on:
     paths-ignore: # don't rebuild if only documentation has changed
       - "**.md"
   pull_request:
+    paths-ignore:
+      - "**.md"
   workflow_dispatch: # allow manually triggering builds
 
 concurrency:
@@ -40,80 +42,8 @@ jobs:
           done
           shellcheck files/desktop/usr/libexec/* files/system/usr/libexec/* files/system/etc/profile.d/*.sh
 
-      - name: Validate recipes, signing key, and repo hygiene
-        run: |
-          python3 - <<'PY'
-          import pathlib, re, sys, yaml
-
-          errors = []
-
-          for sh in sorted(pathlib.Path("files/scripts").glob("*.sh")):
-              for lineno, line in enumerate(sh.read_text().splitlines(), 1):
-                  for m in re.finditer(r'(?:SHA256|\[[^\]]+\])="([0-9a-fA-F]{32,})"', line):
-                      if len(m.group(1)) != 64:
-                          errors.append(f"{sh}:{lineno}: SHA256 digest length is {len(m.group(1))}, expected 64")
-
-          cosign = pathlib.Path("cosign.pub")
-          if not cosign.is_file() or "BEGIN PUBLIC KEY" not in cosign.read_text():
-              errors.append("cosign.pub is missing or not a valid PEM public key")
-
-          for root in ("files/system", "files/desktop"):
-              for gk in pathlib.Path(root).rglob(".gitkeep"):
-                  errors.append(f"stray placeholder shipped into image root: {gk}")
-
-          recipes_dir = pathlib.Path("recipes")
-          for yml in sorted(pathlib.Path(".").rglob("*.yml")):
-              if ".git" in yml.parts:
-                  continue
-              raw = yml.read_text()
-              if not raw.endswith("\n"):
-                  errors.append(f"{yml}: missing trailing newline")
-              try:
-                  data = yaml.safe_load(raw)
-              except Exception as exc:
-                  errors.append(f"Invalid YAML in {yml}: {exc}")
-                  continue
-              if yml.parent != recipes_dir:
-                  continue
-              head = "\n".join(raw.splitlines()[:2])
-              if "$schema=" not in head:
-                  errors.append(f"{yml}: missing $schema header")
-              modules = data.get("modules", [data]) if isinstance(data, dict) else []
-              for mod in modules:
-                  if not isinstance(mod, dict):
-                      continue
-                  if "from-file" in mod:
-                      target = recipes_dir / mod["from-file"]
-                      if not target.is_file():
-                          errors.append(f"{yml}: missing from-file target {target}")
-                  if mod.get("type") == "rpm-ostree":
-                      errors.append(f"{yml}: deprecated rpm-ostree module found; use dnf")
-                  if mod.get("type") == "script":
-                      for s in mod.get("scripts", []):
-                          target = pathlib.Path("files/scripts") / s
-                          if not target.is_file():
-                              errors.append(f"{yml}: missing script {target}")
-                  if mod.get("type") == "files":
-                      for f in mod.get("files", []):
-                          target = pathlib.Path("files") / f["source"]
-                          if not target.is_dir():
-                              errors.append(f"{yml}: missing files source {target}")
-                  if mod.get("type") == "dnf":
-                      repo_files = (mod.get("repos") or {}).get("files", [])
-                      if isinstance(repo_files, dict):
-                          repo_files = repo_files.get("add", [])
-                      for rf in repo_files:
-                          if not rf.startswith(("http://", "https://")):
-                              target = pathlib.Path("files/dnf") / rf
-                              if not target.is_file():
-                                  errors.append(f"{yml}: missing local dnf repo {target}")
-
-          if errors:
-              for e in errors:
-                  print(f"ERROR: {e}", file=sys.stderr)
-              sys.exit(1)
-          print("All recipes, signing key, and repo hygiene checks passed.")
-          PY
+      - name: Validate recipes, signing keys, and repo hygiene
+        run: python3 scripts/validate-repo.py
 
   bluebuild:
     name: Build Custom Image
@@ -136,7 +66,7 @@ jobs:
     steps:
       - name: Build Custom Image (attempt 1)
         id: build_attempt_1
-        continue-on-error: true
+        continue-on-error: ${{ github.event_name == 'schedule' }}
         uses: blue-build/github-action@v1.14
         with:
           recipe: ${{ matrix.recipe }}
@@ -145,14 +75,15 @@ jobs:
           pr_event_number: ${{ github.event.number }}
           retry_push_count: 5
           maximize_build_space: true
+          squash: true
           verify_install: true
 
-      - name: Clear cached slsa-verifier before retry
-        if: steps.build_attempt_1.outcome == 'failure'
+      - name: Clear cached slsa-verifier before nightly retry
+        if: steps.build_attempt_1.outcome == 'failure' && github.event_name == 'schedule'
         run: rm -rf "${HOME}/.slsa"
 
-      - name: Build Custom Image (attempt 2)
-        if: steps.build_attempt_1.outcome == 'failure'
+      - name: Build Custom Image (nightly retry)
+        if: steps.build_attempt_1.outcome == 'failure' && github.event_name == 'schedule'
         uses: blue-build/github-action@v1.14
         with:
           recipe: ${{ matrix.recipe }}
@@ -161,4 +92,5 @@ jobs:
           pr_event_number: ${{ github.event.number }}
           retry_push_count: 5
           maximize_build_space: true
+          squash: true
           verify_install: true

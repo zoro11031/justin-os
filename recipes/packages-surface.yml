@@ -9,18 +9,13 @@ modules:
         - fastfetch
         - zsh
 
-        # GUI
-        - gnome-disk-utility
-
-        # System utilities
-        - curl
+        # GUI & System utilities
+        - cabextract # Used by install-fonts.sh for Microsoft Core Fonts
         - earlyoom
+        - gnome-disk-utility
         - htop
         - lm_sensors
-        - rsync
         - tree
-        - unzip
-        - wget
     remove:
       packages:
         # Firefox is provided via Flatpak

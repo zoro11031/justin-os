@@ -1,7 +1,7 @@
 ---
 # yaml-language-server: $schema=https://schema.blue-build.org/module-list-v1.json
+# Desktop (Kinoite) packages, virtualization stack, and Firefox removal
 modules:
-  # Core system packages, CLI utilities, fonts, and virtualization
   - type: dnf
     repos:
       cleanup: true
@@ -12,15 +12,14 @@ modules:
         - vscode.repo # staged from files/dnf/vscode.repo
     install:
       packages:
-        # Shell & Terminal
+        # Shell & Terminal (git is declared in canon-suite.yml)
         - bat # Syntax highlighting for cat
         - btop
-        - dash # POSIX-compliant system shell for /bin/sh
+        - dash # POSIX-compliant system shell for /usr/bin/sh
         - dialog
         - fastfetch
         - fzf # Fuzzy finder
         - ghostty # Terminal emulator written in Zig
-        - git
         - git-delta # Enhanced git diff viewer
         - micro
         - neovim
@@ -30,7 +29,8 @@ modules:
         - zoxide # Smarter cd command
         - zsh
 
-        # Fonts
+        # Fonts & font extraction
+        - cabextract # Used by install-fonts.sh for Microsoft Core Fonts
         - fira-code-fonts
         - google-noto-emoji-fonts
         - google-noto-sans-fonts
@@ -38,17 +38,13 @@ modules:
 
         # GUI & System utilities
         - code # Visual Studio Code
-        - curl
         - earlyoom
         - gnome-disk-utility
         - htop
         - jq
         - lm_sensors
-        - rsync
         - tailscale
         - tree
-        - unzip
-        - wget
 
         # Virtualization & Containers
         - docker
@@ -74,11 +70,3 @@ modules:
         # Firefox is provided via Flatpak
         - firefox
         - firefox-langpacks
-
-  # Enable virtualization, container, and VPN services
-  - type: systemd
-    system:
-      enabled:
-        - docker.service
-        - libvirtd.service
-        - tailscaled.service

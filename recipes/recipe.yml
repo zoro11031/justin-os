@@ -7,7 +7,7 @@ base-image: ghcr.io/ublue-os/kinoite-main
 image-version: latest # follows the newest Fedora release
 
 modules:
-  # Copy shared and desktop-specific system files
+  # Copy shared and desktop-specific system files (including static Microsoft GPG key)
   - type: files
     files:
       - source: system
@@ -15,36 +15,40 @@ modules:
       - source: desktop
         destination: /
 
-  # Ensure the Microsoft GPG key is present before vscode.repo is used,
-  # and seed capture groups in /usr/lib/group for layered wireshark-cli.
-  - type: script
-    scripts:
-      - ensure-microsoft-gpg.sh
-      - ensure-capture-groups.sh
-
-  # Core packages, virtualization stack, Firefox removal, and services
-  - from-file: packages.yml
+  # Core packages, virtualization stack, and Firefox removal
+  - from-file: packages-desktop.yml
 
   # Canon UFR II driver, Canon Control Center, calibrated profiles, and MF753 queue
   - from-file: canon-suite.yml
 
-  # Bring all of KDE Frameworks to one version after the Qt bump pyside6 pulls in
+  # System, virtualization, and memory-management services
+  - type: systemd
+    system:
+      enabled:
+        - docker.service
+        - earlyoom.service
+        - libvirtd.service
+        - tailscaled.service
+        - update-hosts.service
+      masked:
+        - systemd-oomd.service
+
+  # Default Flatpaks
+  - from-file: flatpaks-desktop.yml
+
+  # Sync KDE Frameworks after pyside6 Qt bump, seed capture groups, install fonts,
+  # and switch /usr/bin/sh to dash
   - type: script
     scripts:
       - sync-kde-frameworks.sh
+      - ensure-capture-groups.sh
+      - install-fonts.sh
+    snippets:
+      - test -x /usr/bin/dash && ln -sfn dash /usr/bin/sh
 
-  # System services and default Flatpaks
-  - from-file: system-services.yml
-  - from-file: common-flatpaks.yml
-
-  # Shared Microsoft Core Fonts, Nerd Fonts, and MesloLGS NF
-  - from-file: shared-fonts.yml
-
-  # Rebuild caches, switch /bin/sh to dash, and verify all image invariants
+  # Final build-time invariant gate before signing
   - type: script
     scripts:
-      - update-icon-cache.sh
-      - set-dash-as-sh.sh
       - verify-image.sh
 
   - type: signing

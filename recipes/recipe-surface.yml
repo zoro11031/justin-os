@@ -13,16 +13,16 @@ modules:
       - source: system
         destination: /
 
-  # Seed capture groups in /usr/lib/group for layered wireshark-cli
+  # Surface host packages (with Firefox removal), Canon suite, and Flatpaks
+  - from-file: packages-surface.yml
+  - from-file: canon-suite.yml
+  - from-file: flatpaks-surface.yml
+
+  # Seed capture groups and install shared Microsoft Core Fonts, Nerd Fonts, and MesloLGS NF
   - type: script
     scripts:
       - ensure-capture-groups.sh
-
-  # Surface host packages (with Firefox removal), Canon suite, Flatpaks, and shared fonts
-  - from-file: packages-surface.yml
-  - from-file: canon-suite.yml
-  - from-file: surface-flatpaks.yml
-  - from-file: shared-fonts.yml
+      - install-fonts.sh
 
   # Install linux-surface kernel/hardware support and swap libwacom atomically
   - type: dnf
@@ -33,10 +33,8 @@ modules:
     install:
       packages:
         - kernel-surface
-        - kernel-surface-default-watchdog
         - iptsd
         - surface-secureboot
-        - thermald
     replace:
       - from-repo: linux-surface
         allow-erasing: true
@@ -64,15 +62,10 @@ modules:
       masked:
         - systemd-oomd.service
 
-  # Rebuild hicolor icon cache and desktop MIME database after all icons/.desktop files
-  - type: script
-    scripts:
-      - update-icon-cache.sh
-
   # Regenerate initramfs for kernel-surface
   - type: initramfs
 
-  # Verify all image and kernel/initramfs invariants before signing
+  # Final build-time invariant gate before signing
   - type: script
     scripts:
       - verify-image.sh
