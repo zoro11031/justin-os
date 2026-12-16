@@ -1,0 +1,32 @@
+#!/bin/sh
+# Idempotently create the Canon MF753 CUPS queue using the extended PPD.
+# Retries briefly in case cupsd is still binding its control socket at boot.
+set -eu
+
+QUEUE="MF753"
+URI="socket://192.168.68.61:9100"
+PPD="/usr/share/cups/model/CNRCUPSMF750ZS_FULL.ppd"
+
+if [ ! -s "$PPD" ]; then
+  printf 'justin-os-canon-queue: ERROR: PPD not found: %s\n' "$PPD" >&2
+  exit 1
+fi
+
+attempt=1
+while [ "$attempt" -le 5 ]; do
+  if lpstat -r >/dev/null 2>&1; then
+    break
+  fi
+  if [ "$attempt" -eq 5 ]; then
+    printf 'justin-os-canon-queue: ERROR: CUPS scheduler is not responding\n' >&2
+    exit 1
+  fi
+  sleep 2
+  attempt=$((attempt + 1))
+done
+
+if lpstat -v "$QUEUE" >/dev/null 2>&1; then
+  exit 0
+fi
+
+lpadmin -p "$QUEUE" -E -v "$URI" -P "$PPD"

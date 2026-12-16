@@ -1,0 +1,72 @@
+---
+# yaml-language-server: $schema=https://schema.blue-build.org/module-list-v1.json
+# Desktop (Kinoite) packages, virtualization stack, and Firefox removal
+modules:
+  - type: dnf
+    repos:
+      cleanup: true
+      copr:
+        enable:
+          - scottames/ghostty
+      files:
+        - vscode.repo # staged from files/dnf/vscode.repo
+    install:
+      packages:
+        # Shell & Terminal (git is declared in canon-suite.yml)
+        - bat # Syntax highlighting for cat
+        - btop
+        - dash # POSIX-compliant system shell for /usr/bin/sh
+        - dialog
+        - fastfetch
+        - fzf # Fuzzy finder
+        - ghostty # Terminal emulator written in Zig
+        - git-delta # Enhanced git diff viewer
+        - micro
+        - neovim
+        - stow
+        - tldr # Simplified command examples
+        - yad
+        - zoxide # Smarter cd command
+        - zsh
+
+        # Fonts & font extraction
+        - cabextract # Used by install-fonts.sh for Microsoft Core Fonts
+        - fira-code-fonts
+        - google-noto-emoji-fonts
+        - google-noto-sans-fonts
+        - jetbrains-mono-fonts-all
+
+        # GUI & System utilities
+        - code # Visual Studio Code
+        - earlyoom
+        - gnome-disk-utility
+        - htop
+        - jq
+        - lm_sensors
+        - tailscale
+        - tree
+
+        # Virtualization & Containers
+        - docker
+        - docker-compose
+        - edk2-ovmf
+        - gnome-boxes
+        - guestfs-tools
+        - libguestfs
+        - libvirt
+        - libvirt-daemon-config-network
+        - libvirt-daemon-kvm
+        - nmap-ncat
+        - qemu-kvm
+        - remmina
+        - spice-gtk
+        - swtpm
+        - virt-install
+        - virt-manager
+        - virt-top
+        - virt-viewer
+    remove:
+      packages:
+        # Firefox is provided via Flatpak
+        - firefox
+        - firefox-langpacks

@@ -1,63 +1,54 @@
 ---
 # yaml-language-server: $schema=https://schema.blue-build.org/recipe-v1.json
-# image will be published to ghcr.io/<user>/<name>
 name: justin-os
-# description will be included in the image's metadata
-description: This is my personal OS image.
+description: Personal Fedora Kinoite image with curated CLI tooling, virtualization, and Canon MF753Cdw II support.
 
-# the base image to build on top of (FROM) and the version tag to use
 base-image: ghcr.io/ublue-os/kinoite-main
-image-version: 43 # latest is also supported if you want new updates ASAP
+image-version: latest # follows the newest Fedora release
 
-# module configuration, executed in order
-# you can include multiple instances of the same module
 modules:
-  # Copy system files and home directory templates
+  # Copy shared and desktop-specific system files (including static Microsoft GPG key)
   - type: files
     files:
       - source: system
-        destination: / # System files and configurations
+        destination: /
+      - source: desktop
+        destination: /
 
-  # Install RPM Fusion repositories with resilient mirror selection
+  # Core packages, virtualization stack, and Firefox removal
+  - from-file: packages-desktop.yml
+
+  # Canon UFR II driver, Canon Control Center, calibrated profiles, and MF753 queue
+  - from-file: canon-suite.yml
+
+  # System, virtualization, and memory-management services
+  - type: systemd
+    system:
+      enabled:
+        - docker.service
+        - earlyoom.service
+        - libvirtd.service
+        - tailscaled.service
+        - update-hosts.service
+      masked:
+        - systemd-oomd.service
+
+  # Default Flatpaks
+  - from-file: flatpaks-desktop.yml
+
+  # Sync KDE Frameworks after pyside6 Qt bump, seed capture groups, install fonts,
+  # and switch /usr/bin/sh to dash
   - type: script
     scripts:
-      - install-rpmfusion-release.sh
+      - sync-kde-frameworks.sh
+      - ensure-capture-groups.sh
+      - install-fonts.sh
+    snippets:
+      - test -x /usr/bin/dash && ln -sfn dash /usr/bin/sh
 
-  # DNF packages
-  - type: dnf
-    install:
-      packages:
-        - micro
-    remove:
-      packages:
-        - firefox
-        - firefox-langpacks
-
-  # Default flatpaks
-  - type: default-flatpaks
-    configurations:
-      - notify: true
-        scope: system
-        install:
-          - org.gnome.Loupe
-      - scope: user
-
-  # Ensure the Microsoft GPG key is present before repo configuration
+  # Final build-time invariant gate before signing
   - type: script
     scripts:
-      - ensure-microsoft-gpg.sh
-
-  # Import consolidated modules
-  - from-file: packages.yml
-  - from-file: system-services.yml
-  - from-file: common-flatpaks.yml
-
-  # Shared Microsoft font installation and shell configuration sequence
-  - from-file: shared-fonts-shell.yml
+      - verify-image.sh
 
   - type: signing
-
-  # Change /bin/sh to dash (MUST BE LAST - after all package operations)
-  - type: script
-    scripts:
-      - set-dash-as-sh.sh

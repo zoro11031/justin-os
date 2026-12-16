@@ -1,0 +1,48 @@
+---
+# yaml-language-server: $schema=https://schema.blue-build.org/module-list-v1.json
+# Surface (Silverblue) default Flatpaks
+modules:
+  - type: default-flatpaks@v1
+    notify: true
+    system:
+      install:
+        # Browsers
+        - com.brave.Browser
+        - com.google.Chrome
+        - org.mozilla.firefox
+
+        # GNOME Core Apps
+        - org.gnome.Calculator
+        - org.gnome.Calendar
+        - org.gnome.Contacts
+        - org.gnome.Evince
+        - org.gnome.Loupe
+        - org.gnome.Maps
+        - org.gnome.Snapshot
+        - org.gnome.TextEditor
+        - org.gnome.Weather
+        - org.gnome.clocks
+
+        # Productivity
+        - com.bitwarden.desktop
+        - net.cozic.joplin_desktop
+        - net.ankiweb.Anki
+        - com.nextcloud.desktopclient.nextcloud
+
+        # Communication
+        - com.discordapp.Discord
+
+        # Media
+        - com.github.iwalton3.jellyfin-media-player
+        - com.plexamp.Plexamp
+        - tv.plex.PlexDesktop
+
+        # Drawing/Notes (stylus support)
+        - com.github.xournalpp.xournalpp
+        - org.kde.krita
+
+        # Office
+        - org.libreoffice.LibreOffice
+
+        # Utilities
+        - com.github.tchx84.Flatseal

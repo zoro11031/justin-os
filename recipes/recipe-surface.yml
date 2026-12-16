@@ -1,52 +1,60 @@
+---
+# yaml-language-server: $schema=https://schema.blue-build.org/recipe-v1.json
 name: justin-os-surface
-description: Surface Pro 7 variant with KDE and linux-surface kernel
+description: Surface Pro 7 variant with GNOME (Silverblue), linux-surface kernel, and Canon MF753Cdw II support.
+
 base-image: ghcr.io/ublue-os/silverblue-main
-image-version: 42
+image-version: latest # follows the newest Fedora release
 
 modules:
-  # Add linux-surface repo FIRST
-  - type: rpm-ostree
-    repos:
-      - https://pkg.surfacelinux.com/fedora/linux-surface.repo
-
-  # Copy system files and home directory templates
+  # Copy shared system files
   - type: files
     files:
       - source: system
         destination: /
 
-  # Install RPM Fusion repositories with resilient mirror selection
+  # Surface host packages (with Firefox removal), Canon suite, and Flatpaks
+  - from-file: packages-surface.yml
+  - from-file: canon-suite.yml
+  - from-file: flatpaks-surface.yml
+
+  # Seed capture groups and install shared Microsoft Core Fonts, Nerd Fonts, and MesloLGS NF
   - type: script
     scripts:
-      - install-rpmfusion-release.sh
+      - ensure-capture-groups.sh
+      - install-fonts.sh
 
-  # Import shared modules
-  - from-file: packages-surface.yml
-  - from-file: surface-flatpaks.yml
-
-  # Shared Microsoft font installation and shell configuration sequence
-  - from-file: shared-fonts-shell.yml
-
-  # Surface-specific packages
-  - type: rpm-ostree
+  # Install linux-surface kernel/hardware support and swap libwacom atomically
+  - type: dnf
+    repos:
+      cleanup: true
+      files:
+        - https://pkg.surfacelinux.com/fedora/linux-surface.repo
     install:
-      - kernel-surface
-      - kernel-surface-default-watchdog
-      - iptsd
-      - libwacom-surface
-      - libwacom-surface-data
-      - surface-secureboot
-      - thermald
-    remove:
-      - kernel
-      - kernel-core
-      - kernel-modules
-      - kernel-modules-core
-      - kernel-modules-extra
-      - libwacom
-      - libwacom-data
+      packages:
+        - kernel-surface
+        - iptsd
+        - surface-secureboot
+    replace:
+      - from-repo: linux-surface
+        allow-erasing: true
+        packages:
+          - old: libwacom
+            new: libwacom-surface
 
-  # Enable services
+  # Remove stock Fedora kernel after kernel-surface is installed so only one kernel remains
+  - type: dnf
+    remove:
+      auto-remove: false
+      packages:
+        - kernel-surface-default-watchdog
+        - kernel
+        - kernel-core
+        - kernel-modules
+        - kernel-modules-core
+        - kernel-modules-extra
+
+  # Enable Surface and memory-management services
   - type: systemd
     system:
       enabled:
@@ -54,5 +62,13 @@ modules:
         - thermald.service
       masked:
         - systemd-oomd.service
+
+  # Regenerate initramfs for kernel-surface
+  - type: initramfs
+
+  # Final build-time invariant gate before signing
+  - type: script
+    scripts:
+      - verify-image.sh
 
   - type: signing
