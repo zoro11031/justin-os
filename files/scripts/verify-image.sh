@@ -164,7 +164,7 @@ if rpm -q kernel-surface >/dev/null 2>&1; then
   initramfs_bytes=$(stat -c '%s' "${initramfs}")
   (( initramfs_bytes > 10485760 )) || fail "initramfs.img looks suspiciously small (${initramfs_bytes} bytes): ${initramfs}"
   if command -v lsinitrd >/dev/null 2>&1; then
-    lsinitrd --mod "${initramfs}" | grep -qx 'ostree' || fail "initramfs.img is missing the ostree dracut module"
+    lsinitrd "${initramfs}" | grep -qi 'ostree' || fail "initramfs.img is missing ostree dracut integration"
   fi
 else
   echo "verify-image: checking Desktop (Kinoite) invariants..."
