@@ -47,6 +47,7 @@ modules:
     remove:
       auto-remove: false
       packages:
+        - kernel-surface-default-watchdog
         - kernel
         - kernel-core
         - kernel-modules

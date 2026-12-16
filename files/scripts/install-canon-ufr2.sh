@@ -28,8 +28,24 @@ test -x /usr/bin/cnrsdrvufr2
 test -d /usr/share/caepcm/ufr2
 ldconfig -p | grep -q 'libcaepcmufr2\.so\.1'
 
-# Canon Control Center reads the US driver's PPD name; this package ships it as ZK.
-ln -sf CNRCUPSMF750C2ZK.ppd /usr/share/cups/model/CNRCUPSMF750C2ZS.ppd
+# Canon Control Center reads the US driver's PPD name. Canon's RPM has shipped
+# this model PPD under both ZK and ZS names across releases, so select whichever
+# variant is present instead of assuming a fixed upstream filename.
+shopt -s nullglob
+ppd_candidates=(/usr/share/cups/model/CNRCUPSMF750C2Z*.ppd)
+shopt -u nullglob
+(( ${#ppd_candidates[@]} > 0 )) || {
+  echo "install-canon-ufr2: no MF750C2 US PPD found" >&2
+  exit 1
+}
+ppd_source="${ppd_candidates[0]}"
+for candidate in "${ppd_candidates[@]}"; do
+  if [[ "${candidate}" == */CNRCUPSMF750C2ZS.ppd ]]; then
+    ppd_source="${candidate}"
+    break
+  fi
+done
+ln -sfn "$(basename "${ppd_source}")" /usr/share/cups/model/CNRCUPSMF750C2ZS.ppd
 test -s /usr/share/cups/model/CNRCUPSMF750C2ZS.ppd
 
 echo "install-canon-ufr2: Canon UFR II driver installed and verified"
