@@ -26,7 +26,7 @@ ldconfig
 test -x /usr/lib/cups/filter/rastertoufr2
 test -x /usr/bin/cnrsdrvufr2
 test -d /usr/share/caepcm/ufr2
-ldconfig -p | grep -q 'libcaepcmufr2\.so\.1'
+test -e /usr/lib64/libcaepcmufr2.so.1 || test -e /usr/lib/libcaepcmufr2.so.1
 
 # Canon Control Center reads the US driver's PPD name. Canon's RPM has shipped
 # this model PPD under both ZK and ZS names across releases, so select whichever

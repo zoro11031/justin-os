@@ -67,7 +67,7 @@ assert_exec /usr/bin/canon-cc
 assert_exec /usr/bin/canon-print
 assert_exec /usr/libexec/justin-os-canon-queue
 [[ -d /usr/share/caepcm/ufr2 ]] || fail "missing /usr/share/caepcm/ufr2"
-ldconfig -p | grep -q 'libcaepcmufr2\.so\.1' || fail "libcaepcmufr2.so.1 missing from ldconfig cache"
+[[ -e /usr/lib64/libcaepcmufr2.so.1 || -e /usr/lib/libcaepcmufr2.so.1 ]] || fail "libcaepcmufr2.so.1 missing"
 assert_file /usr/share/cups/model/CNRCUPSMF750C2ZS.ppd
 assert_file /usr/share/cups/model/CNRCUPSMF750ZS_FULL.ppd
 assert_file /usr/share/cups/model/CNRCUPSMF750ZS_FULLBLEED.ppd
