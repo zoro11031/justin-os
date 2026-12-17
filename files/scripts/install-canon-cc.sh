@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Install the newest Canon Control Center release RPM from the private
-# canon-printer-suite repository. Releases before the RPM shipped the calibrated
-# paper/foil profiles get them from the same tag's source tree.
+# canon-printer-suite repository, plus the calibrated paper/foil profiles from
+# the same tag's source tree. The RPM does not ship the profiles because they
+# are specific to this printer setup.
 set -euo pipefail
 
 readonly REPO="zoro11031/canon-printer-suite"
@@ -57,28 +58,20 @@ rpm -Uvh --replacefiles --nosignature "${TEMP_DIR}/${RPM_NAME}"
   exit 1
 }
 
-# Calibrated profiles in /usr/share/canon-cc/profiles, also named by
-# CANON_CC_PROFILE_PATH. Newer RPMs install them; for older ones, copy them
-# from the same tag's source tree.
-if rpm -ql canon-control-center | grep -q "^${PROFILES_DIR}/.*\.json\$"; then
-  echo "install-canon-cc: profiles are packaged in the RPM"
-else
-  gh_curl -o "${TEMP_DIR}/source.tar.gz" "${API}/tarball/${TAG}"
-  install -d "${TEMP_DIR}/source"
-  tar -xzf "${TEMP_DIR}/source.tar.gz" -C "${TEMP_DIR}/source" --strip-components=1 --wildcards '*/profiles/*.json'
-  shopt -s nullglob
-  source_profiles=("${TEMP_DIR}"/source/profiles/*.json)
-  shopt -u nullglob
-  if (( ${#source_profiles[@]} == 0 )); then
-    echo "install-canon-cc: no profile JSON files found in ${TAG}" >&2
-    exit 1
-  fi
-  install -d "${PROFILES_DIR}"
-  install -pm 0644 -t "${PROFILES_DIR}" "${source_profiles[@]}"
-fi
+# Calibrated profiles from the same tag, exposed through CANON_CC_PROFILE_PATH.
+gh_curl -o "${TEMP_DIR}/source.tar.gz" "${API}/tarball/${TAG}"
+install -d "${TEMP_DIR}/source"
+tar -xzf "${TEMP_DIR}/source.tar.gz" -C "${TEMP_DIR}/source" --strip-components=1 --wildcards '*/profiles/*.json'
 shopt -s nullglob
-profile_files=("${PROFILES_DIR}"/*.json)
+profile_files=("${TEMP_DIR}"/source/profiles/*.json)
 shopt -u nullglob
+if (( ${#profile_files[@]} == 0 )); then
+  echo "install-canon-cc: no profile JSON files found in ${TAG}" >&2
+  exit 1
+fi
+rm -rf "${PROFILES_DIR}"
+install -d "${PROFILES_DIR}"
+install -pm 0644 -t "${PROFILES_DIR}" "${profile_files[@]}"
 
 if command -v desktop-file-validate >/dev/null 2>&1; then
   desktop-file-validate "/usr/share/applications/${APP_ID}.desktop"
