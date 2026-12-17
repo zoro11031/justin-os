@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Install the newest Canon Control Center release RPM from the private
-# canon-printer-suite repository, plus the calibrated paper/foil profiles
-# from the same tag, which the RPM does not ship.
+# canon-printer-suite repository. Releases before the RPM shipped the calibrated
+# paper/foil profiles get them from the same tag's source tree.
 set -euo pipefail
 
 readonly REPO="zoro11031/canon-printer-suite"
@@ -30,7 +30,7 @@ gh_curl -H "Accept: application/vnd.github+json" -o "${TEMP_DIR}/release.json" "
 read -r TAG ASSET_ID RPM_NAME SHA256 < <(python3 -I - "${TEMP_DIR}/release.json" <<'PY'
 import json, re, sys
 release = json.load(open(sys.argv[1]))
-pattern = re.compile(r"^canon-control-center-\d+\.\d+\.\d+-\d+(\.fc\d+)?\.x86_64\.rpm$")
+pattern = re.compile(r"^canon-control-center-\d+(\.\d+)+-\d+(\.fc\d+)?\.x86_64\.rpm$")
 assets = [a for a in release["assets"] if pattern.match(a["name"])]
 if len(assets) != 1:
     sys.exit(f"install-canon-cc: expected one x86_64 RPM in {release['tag_name']}, found {[a['name'] for a in assets]}")
@@ -57,20 +57,28 @@ rpm -Uvh --replacefiles --nosignature "${TEMP_DIR}/${RPM_NAME}"
   exit 1
 }
 
-# Calibrated profiles from the same tag, exposed through CANON_CC_PROFILE_PATH.
-gh_curl -o "${TEMP_DIR}/source.tar.gz" "${API}/tarball/${TAG}"
-install -d "${TEMP_DIR}/source"
-tar -xzf "${TEMP_DIR}/source.tar.gz" -C "${TEMP_DIR}/source" --strip-components=1 --wildcards '*/profiles/*.json'
-shopt -s nullglob
-profile_files=("${TEMP_DIR}"/source/profiles/*.json)
-shopt -u nullglob
-if (( ${#profile_files[@]} == 0 )); then
-  echo "install-canon-cc: no profile JSON files found in ${TAG}" >&2
-  exit 1
+# Calibrated profiles in /usr/share/canon-cc/profiles, also named by
+# CANON_CC_PROFILE_PATH. Newer RPMs install them; for older ones, copy them
+# from the same tag's source tree.
+if rpm -ql canon-control-center | grep -q "^${PROFILES_DIR}/.*\.json\$"; then
+  echo "install-canon-cc: profiles are packaged in the RPM"
+else
+  gh_curl -o "${TEMP_DIR}/source.tar.gz" "${API}/tarball/${TAG}"
+  install -d "${TEMP_DIR}/source"
+  tar -xzf "${TEMP_DIR}/source.tar.gz" -C "${TEMP_DIR}/source" --strip-components=1 --wildcards '*/profiles/*.json'
+  shopt -s nullglob
+  source_profiles=("${TEMP_DIR}"/source/profiles/*.json)
+  shopt -u nullglob
+  if (( ${#source_profiles[@]} == 0 )); then
+    echo "install-canon-cc: no profile JSON files found in ${TAG}" >&2
+    exit 1
+  fi
+  install -d "${PROFILES_DIR}"
+  install -pm 0644 -t "${PROFILES_DIR}" "${source_profiles[@]}"
 fi
-rm -rf "${PROFILES_DIR}"
-install -d "${PROFILES_DIR}"
-install -pm 0644 -t "${PROFILES_DIR}" "${profile_files[@]}"
+shopt -s nullglob
+profile_files=("${PROFILES_DIR}"/*.json)
+shopt -u nullglob
 
 if command -v desktop-file-validate >/dev/null 2>&1; then
   desktop-file-validate "/usr/share/applications/${APP_ID}.desktop"
