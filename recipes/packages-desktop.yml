@@ -12,13 +12,14 @@ modules:
         - vscode.repo # staged from files/dnf/vscode.repo
     install:
       packages:
-        # Shell & Terminal (git is declared in canon-suite.yml)
+        # Shell & Terminal
         - bat # Syntax highlighting for cat
         - btop
         - dash # POSIX-compliant system shell for /usr/bin/sh
         - dialog
         - fastfetch
         - fzf # Fuzzy finder
+        - git
         - ghostty # Terminal emulator written in Zig
         - git-delta # Enhanced git diff viewer
         - micro

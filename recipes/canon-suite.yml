@@ -23,23 +23,20 @@ modules:
         - python3-pillow
         - python3-cups
 
-        # Build-time repository clone tooling
-        - git
-        - openssh-clients
-
   # Canon UFR II printer driver (MF753Cdw II / MF750C II series)
   - type: script
     scripts:
       - install-canon-ufr2.sh
 
-  # Canon Control Center: CUPS filter, extended PPDs, calibrated profiles, CLI & GUI
+  # Canon Control Center release RPM (CUPS filters, extended PPDs, CLI & GUI)
+  # and calibrated profiles from the same release tag
   - type: script
     secrets:
       - type: env
-        name: CANON_SUITE_DEPLOY_KEY
+        name: CANON_SUITE_TOKEN
         mount:
           type: file
-          destination: /tmp/canon-suite-key
+          destination: /tmp/canon-suite-token
     scripts:
       - install-canon-cc.sh
 

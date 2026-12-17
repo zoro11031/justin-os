@@ -51,7 +51,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      CANON_SUITE_DEPLOY_KEY: ${{ secrets.CANON_SUITE_DEPLOY_KEY }}
+      CANON_SUITE_TOKEN: ${{ secrets.CANON_SUITE_TOKEN }}
     permissions:
       contents: read
       packages: write

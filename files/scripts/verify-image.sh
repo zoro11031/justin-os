@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Final build-time invariant gate for both justin-os (Kinoite) and
 # justin-os-surface (Silverblue). Runs last so all checks—including Qt/KDE
-# imports, Canon native bindings, fonts, services, and kernel/initramfs—test
+# imports, Canon native bindings, Cutline, fonts, services, and kernel/initramfs—test
 # the exact final shipped image state.
 set -euo pipefail
 
@@ -61,6 +61,9 @@ assert_masked systemd-oomd.service
 
 # 6. Canon UFR II driver, Canon Control Center, runtime CLI/Python/Qt6/CanoFine, and MF753 queue
 assert_exec /usr/lib/cups/filter/rastertoufr2
+[[ "$(rpm -qf --qf '%{NAME}' /usr/lib/cups/filter/rastertoufr2)" == "canon-control-center" ]] \
+  || fail "rastertoufr2 should come from canon-control-center, not Canon's UFR II driver"
+rpm -q cnrdrvcups-ufr2-uk >/dev/null 2>&1 || fail "Canon UFR II driver RPM not installed"
 assert_exec /usr/lib/cups/filter/canon-cpca-wrapper
 assert_exec /usr/bin/cnrsdrvufr2
 assert_exec /usr/bin/canon-cc
@@ -121,7 +124,18 @@ if missing:
 print(f"verify-image: Canon runtime verified (Qt 6, Pillow, pycups, CanoFine, {len(loaded)} profiles)")
 PY
 
-# 7. Fonts and icon cache
+# 7. Cutline from its release RPM, with USB rules and a headless dry-run cut
+rpm -q cutline >/dev/null 2>&1 || fail "cutline RPM not installed"
+assert_exec /usr/bin/cutline
+assert_file /usr/share/applications/io.github.zoro11031.Cutline.desktop
+assert_file /usr/lib/udev/rules.d/70-cutline.rules
+cutline_home=$(mktemp -d)
+HOME="${cutline_home}" QT_QPA_PLATFORM=offscreen cutline cut --dry-run >/dev/null \
+  || { rm -rf "${cutline_home}"; fail "cutline cut --dry-run failed"; }
+rm -rf "${cutline_home}"
+echo "verify-image: Cutline $(rpm -q --qf '%{VERSION}' cutline) verified"
+
+# 8. Fonts and icon cache
 shopt -s nullglob
 ms_fonts=(/usr/share/fonts/msttcore/*.ttf)
 shopt -u nullglob
@@ -137,14 +151,14 @@ for nf_dir in cascadia-code hack iosevka source-code-pro meslolgs-nf; do
 done
 assert_file /usr/share/icons/hicolor/icon-theme.cache
 
-# 8. No broken symlinks in multi-user.target.wants
+# 9. No broken symlinks in multi-user.target.wants
 shopt -s nullglob
 for link in /etc/systemd/system/multi-user.target.wants/*; do
   [[ -e "${link}" ]] || fail "broken symlink in multi-user.target.wants: ${link}"
 done
 shopt -u nullglob
 
-# 9. Variant-specific checks
+# 10. Variant-specific checks
 if rpm -q kernel-surface >/dev/null 2>&1; then
   echo "verify-image: checking Surface (Silverblue) invariants..."
   [[ ! -e /usr/lib/systemd/system/update-hosts.service ]] || fail "update-hosts.service should not be present on Surface"

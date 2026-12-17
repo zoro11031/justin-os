@@ -21,6 +21,9 @@ modules:
   # Canon UFR II driver, Canon Control Center, calibrated profiles, and MF753 queue
   - from-file: canon-suite.yml
 
+  # Cutline for Silhouette cutters
+  - from-file: cutline.yml
+
   # System, virtualization, and memory-management services
   - type: systemd
     system:

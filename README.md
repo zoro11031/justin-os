@@ -8,8 +8,8 @@ Personal Fedora Atomic images built on Universal Blue (`latest`) with BlueBuild,
 
 | Image | Desktop | Highlights |
 | --- | --- | --- |
-| `justin-os` | KDE Plasma (Kinoite) | `/bin/sh` → `dash`, zsh, Ghostty, VS Code, Docker/libvirt, Canon MF753Cdw II suite, MS & Nerd Fonts |
-| `justin-os-surface` | GNOME (Silverblue + `linux-surface`) | Surface Pro 7 kernel/touch/stylus (`iptsd`, `libwacom-surface`, `thermald`), Canon MF753Cdw II suite, MS & Nerd Fonts |
+| `justin-os` | KDE Plasma (Kinoite) | `/bin/sh` → `dash`, zsh, Ghostty, VS Code, Docker/libvirt, Canon MF753Cdw II suite, Cutline, MS & Nerd Fonts |
+| `justin-os-surface` | GNOME (Silverblue + `linux-surface`) | Surface Pro 7 kernel/touch/stylus (`iptsd`, `libwacom-surface`, `thermald`), Canon MF753Cdw II suite, Cutline, MS & Nerd Fonts |
 
 ---
 
@@ -36,10 +36,16 @@ Personal Fedora Atomic images built on Universal Blue (`latest`) with BlueBuild,
 Both images include the full Canon printing stack (`recipes/canon-suite.yml`):
 
 - Canon UFR II driver (`cnrdrvcups-ufr2-uk` v6.40) with native CanoFine libraries (`libcaepcmufr2.so.1`)
-- Canon Control Center (`canon-cc` Qt 6 GUI and `canon-print` CLI), extended PPDs, and CUPS post-filter
+- Canon Control Center (`canon-cc` Qt 6 GUI and `canon-print` CLI), extended PPDs, CUPS post-filter, and a `rastertoufr2` filter that does not link libcups, installed from the newest [canon-printer-suite](https://github.com/zoro11031/canon-printer-suite) release RPM. Its `rastertoufr2` replaces the one from Canon's driver. The repository is private, so the build reads the `CANON_SUITE_TOKEN` secret: a fine-grained token with read-only Contents access to that repository.
 - Full runtime support for PDF, raster images (`python3-pillow`), SVGs (`rsvg-convert`), native CUPS (`python3-cups`), SNMP, and mDNS discovery (`avahi-browse`)
-- System-wide calibrated cardstock/foil profiles in `/usr/share/canon-cc/profiles` exposed via `CANON_CC_PROFILE_PATH` (user profiles in `~/.config/canon-cc/profiles` override them)
+- System-wide calibrated cardstock/foil profiles from the same release tag in `/usr/share/canon-cc/profiles` exposed via `CANON_CC_PROFILE_PATH` (user profiles in `~/.config/canon-cc/profiles` override them)
 - First-boot `MF753` CUPS queue creation (`canon-mf753-queue.service`, skipped on subsequent boots via `ConditionPathExists` once created)
+
+---
+
+## Cutline
+
+Both images install [Cutline](https://github.com/zoro11031/cutline), a design, print, and cut application for Silhouette cutters, from the newest release RPM (`recipes/cutline.yml`). The download is checked against the release's `SHA256SUMS`. The RPM includes the udev rules for USB access to the cutter.
 
 ---
 
