@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
 # Install the newest StencilCraft nightly release RPM from GitHub, checked
-# against both the GitHub API asset digest and SHA256SUMS.txt.
+# against the release's SHA256SUMS.txt.
 set -euo pipefail
 
 readonly REPO="storytold/stencilcraft"
-readonly API="https://api.github.com/repos/${REPO}"
 readonly RELEASES="https://github.com/${REPO}/releases"
 readonly APP_ID="ai.storyteller.stencilcraft.nightly-v1"
 
@@ -24,41 +23,24 @@ fetch() {
 }
 
 # /releases/latest excludes prereleases, and StencilCraft currently ships nightly prereleases only.
-fetch -H "Accept: application/vnd.github+json" -H "X-GitHub-Api-Version: 2022-11-28" \
-  -o "${TEMP_DIR}/releases.json" "${API}/releases?per_page=10"
+# The Atom feed lists releases newest first and, unlike api.github.com, is not
+# rate limited per runner IP (the API returned 403 from shared CI runners).
+fetch -o "${TEMP_DIR}/releases.atom" "${RELEASES}.atom"
+TAG=$(grep -oE "${RELEASES//./\\.}/tag/v[0-9][A-Za-z0-9._-]*" "${TEMP_DIR}/releases.atom" | head -n 1 || true)
+TAG=${TAG##*/}
+[[ "${TAG}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+[A-Za-z0-9._-]*$ ]] || { echo "install-stencilcraft: could not find a release tag in the Atom feed" >&2; exit 1; }
+readonly RPM_NAME="stencilcraft-${TAG#v}-linux-x86_64.rpm"
 
-# Prints: tag, rpm filename, sha256 digest from the newest non-draft release with an x86_64 RPM.
-read -r TAG RPM_NAME API_SHA256 < <(python3 -I - "${TEMP_DIR}/releases.json" <<'PY'
-import json, re, sys
-releases = json.load(open(sys.argv[1]))
-pattern = re.compile(r"^stencilcraft-.+-linux-x86_64\.rpm$")
-for rel in releases:
-    if rel.get("draft"):
-        continue
-    assets = [a for a in rel.get("assets", []) if pattern.fullmatch(a.get("name", ""))]
-    if len(assets) == 1:
-        asset = assets[0]
-        digest = asset.get("digest") or ""
-        if not re.fullmatch(r"sha256:[0-9a-f]{64}", digest):
-            sys.exit(f"install-stencilcraft: {asset['name']} has no sha256 digest")
-        print(rel["tag_name"], asset["name"], digest.removeprefix("sha256:"))
-        break
-else:
-    sys.exit("install-stencilcraft: no recent release contains a single linux-x86_64 RPM")
-PY
-)
-
-echo "install-stencilcraft: installing ${RPM_NAME} from ${TAG}"
+echo "install-stencilcraft: installing ${RPM_NAME}"
 fetch -o "${TEMP_DIR}/SHA256SUMS.txt" "${RELEASES}/download/${TAG}/SHA256SUMS.txt"
 fetch -o "${TEMP_DIR}/${RPM_NAME}" "${RELEASES}/download/${TAG}/${RPM_NAME}"
 
 # SHA256SUMS.txt uses CRLF line endings.
 tr -d '\r' < "${TEMP_DIR}/SHA256SUMS.txt" > "${TEMP_DIR}/SHA256SUMS.lf"
 (cd "${TEMP_DIR}" && grep -E "^[0-9a-f]{64}  ${RPM_NAME//./\\.}\$" SHA256SUMS.lf | sha256sum -c -)
-echo "${API_SHA256}  ${TEMP_DIR}/${RPM_NAME}" | sha256sum -c -
 
 # The RPM is signed with an upstream OpenPGP key not bundled in Fedora; integrity
-# is checked above against both SHA256SUMS.txt and the GitHub API digest.
+# is checked above against SHA256SUMS.txt.
 dnf -y install --nogpgcheck "${TEMP_DIR}/${RPM_NAME}"
 
 if command -v desktop-file-validate >/dev/null 2>&1; then

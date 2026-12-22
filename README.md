@@ -51,7 +51,7 @@ Both images install [Cutline](https://github.com/zoro11031/cutline), a design, p
 
 ## StencilCraft
 
-The Surface image installs [StencilCraft](https://github.com/storytold/stencilcraft), a stencil and cutting-prep application, from the newest non-draft nightly release RPM (`recipes/stencilcraft.yml`). The download is verified against both `SHA256SUMS.txt` and the GitHub API asset digest. Upstream currently ships nightly pre-releases only, so the installed binaries are `stencilcraft-nightly` and `stencilcraft-nightly-cli`. The RPM does not ship udev rules.
+The Surface image installs [StencilCraft](https://github.com/storytold/stencilcraft), a stencil and cutting-prep application, from the newest non-draft nightly release RPM (`recipes/stencilcraft.yml`). The download is verified against the release's `SHA256SUMS.txt`. Upstream currently ships nightly pre-releases only, so the installed binaries are `stencilcraft-nightly` and `stencilcraft-nightly-cli`. The RPM does not ship udev rules.
 
 ---
 
