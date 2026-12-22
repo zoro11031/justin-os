@@ -21,8 +21,18 @@ install -m600 /dev/null "${TEMP_DIR}/auth"
 printf 'Authorization: Bearer %s\n' "$(tr -d '[:space:]' < "${TOKEN_FILE}")" > "${TEMP_DIR}/auth"
 
 gh_curl() {
+  local rc=0
   curl -fsSL --retry 3 --retry-delay 5 --retry-all-errors --connect-timeout 15 --max-time 300 \
-    -H "@${TEMP_DIR}/auth" -H "X-GitHub-Api-Version: 2022-11-28" "$@"
+    -H "@${TEMP_DIR}/auth" -H "X-GitHub-Api-Version: 2022-11-28" "$@" || rc=$?
+  # Retry once over IPv4 if a container route fails to connect (exit 7).
+  # Never pass -v here because the request carries a bearer token.
+  if (( rc == 7 )); then
+    echo "install-canon-cc: connect failed, retrying over IPv4" >&2
+    curl -fsSL -4 --retry 2 --retry-delay 5 --retry-all-errors --connect-timeout 15 --max-time 300 \
+      -H "@${TEMP_DIR}/auth" -H "X-GitHub-Api-Version: 2022-11-28" "$@"
+    return $?
+  fi
+  return "${rc}"
 }
 
 gh_curl -H "Accept: application/vnd.github+json" -o "${TEMP_DIR}/release.json" "${API}/releases/latest"

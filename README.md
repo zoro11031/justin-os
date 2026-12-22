@@ -9,7 +9,7 @@ Personal Fedora Atomic images built on Universal Blue (`latest`) with BlueBuild,
 | Image | Desktop | Highlights |
 | --- | --- | --- |
 | `justin-os` | KDE Plasma (Kinoite) | `/bin/sh` → `dash`, zsh, Ghostty, VS Code, Docker/libvirt, Canon MF753Cdw II suite, Cutline, MS & Nerd Fonts |
-| `justin-os-surface` | GNOME (Silverblue + `linux-surface`) | Surface Pro 7 kernel/touch/stylus (`iptsd`, `libwacom-surface`, `thermald`), Canon MF753Cdw II suite, Cutline, MS & Nerd Fonts |
+| `justin-os-surface` | GNOME (Silverblue + `linux-surface`) | Surface Pro 7 kernel/touch/stylus (`iptsd`, `libwacom-surface`, `thermald`), Canon MF753Cdw II suite, Cutline, StencilCraft, MS & Nerd Fonts |
 
 ---
 
@@ -45,7 +45,13 @@ Both images include the full Canon printing stack (`recipes/canon-suite.yml`):
 
 ## Cutline
 
-Both images install [Cutline](https://github.com/zoro11031/cutline), a design, print, and cut application for Silhouette cutters, from the newest release RPM (`recipes/cutline.yml`). The download is checked against the release's `SHA256SUMS`. The RPM includes the udev rules for USB access to the cutter.
+Both images install [Cutline](https://github.com/zoro11031/cutline), a design, print, and cut application for Silhouette cutters, from the newest release RPM (`recipes/cutline.yml`). The script accepts either `x86_64` or `noarch` release RPMs and verifies the download against the release's `SHA256SUMS`. The RPM includes the udev rules for USB access to the cutter.
+
+---
+
+## StencilCraft
+
+The Surface image installs [StencilCraft](https://github.com/storytold/stencilcraft), a stencil and cutting-prep application, from the newest non-draft nightly release RPM (`recipes/stencilcraft.yml`). The download is verified against both `SHA256SUMS.txt` and the GitHub API asset digest. Upstream currently ships nightly pre-releases only, so the installed binaries are `stencilcraft-nightly` and `stencilcraft-nightly-cli`. The RPM does not ship udev rules.
 
 ---
 

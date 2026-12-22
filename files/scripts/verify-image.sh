@@ -177,6 +177,19 @@ if rpm -q kernel-surface >/dev/null 2>&1; then
   assert_file "${initramfs}"
   initramfs_bytes=$(stat -c '%s' "${initramfs}")
   (( initramfs_bytes > 10485760 )) || fail "initramfs.img looks suspiciously small (${initramfs_bytes} bytes): ${initramfs}"
+
+  # StencilCraft nightly from its release RPM, with a headless CLI dry-run cut
+  rpm -q stencilcraft-nightly >/dev/null 2>&1 || fail "stencilcraft-nightly RPM not installed"
+  assert_exec /usr/bin/stencilcraft-nightly
+  assert_exec /usr/bin/stencilcraft-nightly-cli
+  assert_file /usr/share/applications/ai.storyteller.stencilcraft.nightly-v1.desktop
+  assert_file /usr/share/icons/hicolor/256x256/apps/ai.storyteller.stencilcraft.nightly-v1.png
+  sc_tmp=$(mktemp -d)
+  stencilcraft-nightly-cli make-starter --out "${sc_tmp}/starter.stencilcraft" >/dev/null \
+    && stencilcraft-nightly-cli cut --in "${sc_tmp}/starter.stencilcraft" >/dev/null \
+    || { rm -rf "${sc_tmp}"; fail "stencilcraft-nightly-cli dry-run cut failed"; }
+  rm -rf "${sc_tmp}"
+  echo "verify-image: StencilCraft $(rpm -q --qf '%{VERSION}' stencilcraft-nightly) verified"
 else
   echo "verify-image: checking Desktop (Kinoite) invariants..."
   [[ -L /bin/sh && "$(readlink -f /bin/sh)" == "/usr/bin/dash" ]] || fail "/bin/sh does not resolve to /usr/bin/dash"

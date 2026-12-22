@@ -13,10 +13,11 @@ modules:
       - source: system
         destination: /
 
-  # Surface host packages (with Firefox removal), Canon suite, Cutline, and Flatpaks
+  # Surface host packages (with Firefox removal), Canon suite, Cutline, StencilCraft, and Flatpaks
   - from-file: packages-surface.yml
   - from-file: canon-suite.yml
   - from-file: cutline.yml
+  - from-file: stencilcraft.yml
   - from-file: flatpaks-surface.yml
 
   # Seed capture groups and install shared Microsoft Core Fonts, Nerd Fonts, and MesloLGS NF
