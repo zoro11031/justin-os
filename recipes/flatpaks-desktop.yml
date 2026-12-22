@@ -2,7 +2,7 @@
 # yaml-language-server: $schema=https://schema.blue-build.org/module-list-v1.json
 # Desktop (Kinoite) default Flatpaks
 modules:
-  - type: default-flatpaks@v1
+  - type: default-flatpaks@latest
     notify: true
     system:
       install:

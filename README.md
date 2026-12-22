@@ -74,7 +74,7 @@ sudo mokutil --import /usr/share/surface-secureboot/surface.cer
 
 - Custom layers are squashed (`squash: true`) on top of the Universal Blue base layers to eliminate intermediate `rpmdb` and build-scaffolding bloat while preserving upstream base layer sharing.
 - Microsoft Core Fonts, Nerd Fonts (Mono), and MesloLGS NF are downloaded concurrently over HTTPS with pinned SHA256 verification (`files/scripts/install-fonts.sh`).
-- Flatpaks are installed via `default-flatpaks@v1` (`recipes/flatpaks-desktop.yml`, `recipes/flatpaks-surface.yml`) and kept up to date by the base Universal Blue image timers.
+- Flatpaks are installed via `default-flatpaks@latest` (`recipes/flatpaks-desktop.yml`, `recipes/flatpaks-surface.yml`) and kept up to date by the base Universal Blue image timers.
 - On `justin-os`, `/bin/sh` points to `dash` for POSIX speed; scripts requiring bash should use `#!/usr/bin/env bash`.
 - `ensure-capture-groups.sh` seeds fixed `wireshark` (850) and `usbmon` (851) GIDs in `/usr/lib/group` so `wireshark-cli` can be layered cleanly with `rpm-ostree`.
 - Run `python3 scripts/validate-repo.py` locally to verify recipe schemas, SHA256 digests, keys, systemd units, and package deduplication.
