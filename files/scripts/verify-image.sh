@@ -185,9 +185,11 @@ if rpm -q kernel-surface >/dev/null 2>&1; then
   assert_file /usr/share/applications/ai.storyteller.stencilcraft.nightly-v1.desktop
   assert_file /usr/share/icons/hicolor/256x256/apps/ai.storyteller.stencilcraft.nightly-v1.png
   sc_tmp=$(mktemp -d)
-  stencilcraft-nightly-cli make-starter --out "${sc_tmp}/starter.stencilcraft" >/dev/null \
-    && stencilcraft-nightly-cli cut --in "${sc_tmp}/starter.stencilcraft" >/dev/null \
-    || { rm -rf "${sc_tmp}"; fail "stencilcraft-nightly-cli dry-run cut failed"; }
+  if ! { stencilcraft-nightly-cli make-starter --out "${sc_tmp}/starter.stencilcraft" >/dev/null \
+    && stencilcraft-nightly-cli cut --in "${sc_tmp}/starter.stencilcraft" >/dev/null; }; then
+    rm -rf "${sc_tmp}"
+    fail "stencilcraft-nightly-cli dry-run cut failed"
+  fi
   rm -rf "${sc_tmp}"
   echo "verify-image: StencilCraft $(rpm -q --qf '%{VERSION}' stencilcraft-nightly) verified"
 else
