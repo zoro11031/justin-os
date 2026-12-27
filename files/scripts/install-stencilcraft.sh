@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Install the newest StencilCraft nightly release RPM from GitHub, checked
+# Install the newest stable StencilCraft release RPM from GitHub, checked
 # against the release's SHA256SUMS.txt.
 set -euo pipefail
 
 readonly REPO="storytold/stencilcraft"
 readonly RELEASES="https://github.com/${REPO}/releases"
-readonly APP_ID="ai.storyteller.stencilcraft.nightly-v1"
+readonly APP_ID="ai.storyteller.stencilcraft"
 
 TEMP_DIR=$(mktemp -d)
 trap 'rm -rf "${TEMP_DIR}"' EXIT
@@ -22,14 +22,12 @@ fetch() {
   return "${rc}"
 }
 
-# /releases/latest excludes prereleases. Only nightly tags are considered: stable
-# releases share this feed but use a different package name, binaries and app ID.
-# The Atom feed lists releases newest first and, unlike api.github.com, is not
-# rate limited per runner IP (the API returned 403 from shared CI runners).
-fetch -o "${TEMP_DIR}/releases.atom" "${RELEASES}.atom"
-TAG=$(grep -oE "${RELEASES//./\\.}/tag/v[0-9.]+-nightly\.[A-Za-z0-9._-]*" "${TEMP_DIR}/releases.atom" | head -n 1 || true)
-TAG=${TAG##*/}
-[[ "${TAG}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-nightly\.[A-Za-z0-9._-]+$ ]] || { echo "install-stencilcraft: could not find a nightly release tag in the Atom feed" >&2; exit 1; }
+# The latest-release page excludes prereleases (nightlies) and redirects to
+# .../releases/tag/vX.Y.Z. Unlike api.github.com, it is not rate limited per
+# runner IP (the API returned 403 from shared CI runners).
+latest_url=$(fetch -o /dev/null -w '%{url_effective}' "${RELEASES}/latest")
+TAG=${latest_url##*/}
+[[ "${TAG}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "install-stencilcraft: unexpected latest release URL: ${latest_url}" >&2; exit 1; }
 readonly RPM_NAME="stencilcraft-${TAG#v}-linux-x86_64.rpm"
 
 echo "install-stencilcraft: installing ${RPM_NAME}"
