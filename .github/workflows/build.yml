@@ -64,6 +64,23 @@ jobs:
           - recipe-surface.yml
 
     steps:
+      # The build action's own checkout would delete the prefetched Canon files,
+      # so check out here and skip it there.
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # On some runners the build container cannot connect to api.github.com
+      # although the host can, so download the private release on the host.
+      - name: Fetch Canon Control Center release
+        run: |
+          set -euo pipefail
+          token_file=$(mktemp)
+          trap 'rm -f "${token_file}"' EXIT
+          printf '%s' "${CANON_SUITE_TOKEN}" > "${token_file}"
+          CANON_SUITE_TOKEN_FILE="${token_file}" files/scripts/install-canon-cc.sh --fetch files/canon-cc
+
       - name: Build Custom Image (attempt 1)
         id: build_attempt_1
         continue-on-error: ${{ github.event_name == 'schedule' }}
@@ -77,6 +94,7 @@ jobs:
           maximize_build_space: true
           squash: true
           verify_install: true
+          skip_checkout: true
 
       - name: Clear cached slsa-verifier before nightly retry
         if: steps.build_attempt_1.outcome == 'failure' && github.event_name == 'schedule'
@@ -94,3 +112,4 @@ jobs:
           maximize_build_space: true
           squash: true
           verify_install: true
+          skip_checkout: true
